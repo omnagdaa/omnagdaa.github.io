@@ -1,0 +1,13 @@
+{{ define "main" }}
+{{ if eq .Section "writing" }}{{ partial "book.html" . }}{{ else }}
+{{ partial "page-head.html" . }}
+{{ $pages := .RegularPagesRecursive }}
+<div class="page-body">
+  {{ with $pages.ByDate.Reverse }}
+  <ul class="posts">{{ range . }}{{ partial "post-row.html" (dict "page" . "level" 2) }}{{ end }}</ul>
+  {{ else }}
+  <p class="empty">Nothing published here yet. <a href="{{ "/writing/" | relURL }}">See all writing</a></p>
+  {{ end }}
+</div>
+{{ end }}
+{{ end }}

@@ -1,0 +1,8 @@
+{{ $p := hugo.Data.profile }}
+<h2 id="background">Background</h2>
+<dl class="facts">
+  {{ with $p.background }}<dt>Education and work</dt><dd>{{ range . }}<span>{{ .title }}{{ with .when }}, {{ . }}{{ end }}</span>{{ end }}</dd>{{ end }}
+  {{ with $p.languages }}<dt>Languages</dt><dd>{{ delimit . ", " }}</dd>{{ end }}
+  {{ with $p.location }}<dt>Based in</dt><dd>{{ . }}</dd>{{ end }}
+</dl>
+{{ if $p.available }}<p>{{ $p.available_note }}. <a href="{{ "/#contact" | relURL }}">Get in touch</a></p>{{ end }}

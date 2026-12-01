@@ -1,0 +1,37 @@
+{{ define "main" }}
+{{ partial "page-head.html" . }}
+<div class="page-body">
+  <div class="project-bar">
+    {{ with .Params.stack }}<p>Built with {{ delimit . ", " }}</p>{{ end }}
+    <div class="actions">
+      {{ with .Params.repo }}<a class="btn btn-acid" href="{{ . }}">Source on GitHub</a>{{ end }}
+      {{ with .Params.releases }}<a class="btn" href="{{ . }}">Download a release</a>{{ end }}
+    </div>
+  </div>
+  {{ with .Params.screenshots }}
+  {{ $first := index . 0 }}
+  {{ with $.Resources.Get $first.src }}
+  <figure class="project-shot">
+    {{ partial "shot.html" (dict "img" . "alt" $first.caption "eager" true) }}
+    <figcaption>{{ $first.caption }}</figcaption>
+  </figure>
+  {{ end }}
+  {{ end }}
+  {{ with .Params.highlights }}
+  <ul class="points">{{ range . }}<li>{{ . }}</li>{{ end }}</ul>
+  {{ end }}
+  {{ with .Params.screenshots }}{{ if gt (len .) 1 }}
+  <section class="gallery" aria-label="Screenshots">
+    {{ range after 1 . }}{{ $cap := .caption }}{{ with $.Resources.Get .src }}
+    <figure>{{ partial "shot.html" (dict "img" . "alt" $cap "sizes" "(min-width: 900px) 672px, 94vw") }}<figcaption>{{ $cap }}</figcaption></figure>
+    {{ end }}{{ end }}
+  </section>
+  {{ end }}{{ end }}
+  <div class="article">
+    <article class="prose">
+      {{ .Content }}
+    </article>
+    {{ partial "toc.html" . }}
+  </div>
+</div>
+{{ end }}

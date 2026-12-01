@@ -1,0 +1,4 @@
+name = "nightshift"
+license = "MIT"
+description = "Dark, type-led portfolio theme: near-black ground, bone text, one acid accent, Big Shoulders Display and Familjen Grotesk (both OFL, self-hosted)."
+min_version = "0.146.0"

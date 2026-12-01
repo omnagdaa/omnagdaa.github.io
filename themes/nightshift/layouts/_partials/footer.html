@@ -1,0 +1,11 @@
+{{ $p := hugo.Data.profile }}
+<footer class="foot">
+  <p>&copy; {{ now.Year }} {{ $p.name }}</p>
+  <ul>
+    {{ with $p.links.github }}<li><a href="{{ . }}" rel="me">GitHub</a></li>{{ end }}
+    {{ with $p.links.linkedin }}<li><a href="{{ . }}" rel="me">LinkedIn</a></li>{{ end }}
+    {{ with $p.links.tryhackme }}<li><a href="{{ . }}" rel="me">TryHackMe</a></li>{{ end }}
+    {{ with $p.links.email }}<li><a href="mailto:{{ . }}">Email</a></li>{{ end }}
+    {{ with site.Home.OutputFormats.Get "rss" }}<li><a href="{{ .RelPermalink }}">RSS</a></li>{{ end }}
+  </ul>
+</footer>

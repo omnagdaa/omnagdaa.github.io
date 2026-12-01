@@ -1,0 +1,6 @@
+{{ if and (ne .Params.toc false) (gt (len (findRE `<h[23]` .Content)) 2) }}
+<aside class="toc" aria-label="On this page">
+  <p class="toc-title">On this page</p>
+  {{ .TableOfContents }}
+</aside>
+{{ end }}

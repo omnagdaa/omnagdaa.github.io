@@ -1,0 +1,78 @@
+{{/* Everything under content/writing as a book: pages on the left, the page in the middle, its
+     outline on the right. Each folder in content/writing is a group; a page placed directly in
+     content/writing is listed above the groups. Order comes from `weight`. */}}
+{{ $cur := . }}
+{{ $root := site.GetPage "/writing" }}
+{{ $groups := slice }}{{ range $root.Sections.ByWeight }}{{ $sec := . }}{{ with .RegularPagesRecursive.ByWeight }}{{ $groups = $groups | append (dict "title" $sec.Title "pages" .) }}{{ end }}{{ end }}
+{{ $all := $root.RegularPages.ByWeight }}{{ range $groups }}{{ $all = $all | append .pages }}{{ end }}
+{{ $isPost := .IsPage }}
+<div class="book">
+  <aside class="book-side" id="book-side" aria-label="Writing">
+    <label class="book-filter">
+      <span class="visually-hidden">Filter pages</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="search" placeholder="Filter pages" autocomplete="off" data-book-filter>
+      <kbd aria-hidden="true">/</kbd>
+    </label>
+    <nav class="book-nav" data-book-nav>
+      <ul>
+        <li><a class="book-link" href="{{ $root.RelPermalink }}"{{ if eq . $root }} aria-current="page"{{ end }}>Overview</a></li>
+        {{ range $root.RegularPages.ByWeight }}<li><a class="book-link" href="{{ .RelPermalink }}"{{ if eq . $cur }} aria-current="page"{{ end }}>{{ .LinkTitle }}</a></li>{{ end }}
+      </ul>
+      {{ range $groups }}
+      <p class="book-group">{{ .title }}</p>
+      <ul>
+        {{ range .pages }}<li><a class="book-link" href="{{ .RelPermalink }}"{{ if eq . $cur }} aria-current="page"{{ end }}>{{ .LinkTitle }}</a></li>{{ end }}
+      </ul>
+      {{ end }}
+      <p class="book-none" hidden data-book-none>No pages match.</p>
+    </nav>
+  </aside>
+
+  <div class="book-main">
+    <div class="book-top">
+      <p class="book-crumb">
+        {{ if eq . $root }}Writing{{ else }}<a href="{{ $root.RelPermalink }}">Writing</a>{{ with .Parent }}{{ if ne . $root }} <span aria-hidden="true">/</span> {{ if $isPost }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ else }}{{ .Title }}{{ end }}{{ end }}{{ end }}{{ end }}
+      </p>
+      <div class="book-tools">
+        <button class="btn btn-sm book-pages-btn" type="button" aria-expanded="false" aria-controls="book-side" data-book-menu>Pages</button>
+      </div>
+    </div>
+    <h1 class="book-title">{{ .Title }}</h1>
+    {{ with .Params.lede | default .Description }}<p class="book-lede">{{ . }}</p>{{ end }}
+    {{ if $isPost }}
+    <p class="book-meta">
+      <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time>
+      {{ if ne (.Lastmod.Format "2006-01-02") (.Date.Format "2006-01-02") }}<span>Updated <time datetime="{{ .Lastmod.Format "2006-01-02" }}">{{ .Lastmod.Format "2 January 2006" }}</time></span>{{ end }}
+      <span>{{ .ReadingTime }} min read</span>
+    </p>
+    <article class="prose book-prose">{{ .Content }}</article>
+    {{ $i := -1 }}{{ range $n, $p := $all }}{{ if eq $p $cur }}{{ $i = $n }}{{ end }}{{ end }}
+    {{ if ge $i 0 }}
+    <nav class="book-pager" aria-label="Previous and next">
+      {{ if gt $i 0 }}{{ with index $all (sub $i 1) }}<a class="book-card" href="{{ .RelPermalink }}" rel="prev"><span>Previous</span>{{ .LinkTitle }}</a>{{ end }}{{ end }}
+      {{ if lt (add $i 1) (len $all) }}{{ with index $all (add $i 1) }}<a class="book-card book-next" href="{{ .RelPermalink }}" rel="next"><span>Next</span>{{ .LinkTitle }}</a>{{ end }}{{ end }}
+    </nav>
+    {{ end }}
+    {{ else }}
+    {{ $pages := cond (eq . $root) $all .RegularPagesRecursive.ByWeight }}
+    {{ with $pages }}
+    <ul class="book-cards">
+      {{ range . }}
+      <li><a class="book-card" href="{{ .RelPermalink }}"><span>{{ .Parent.Title }} · <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "Jan 2006" }}</time></span>{{ .LinkTitle }}
+        {{ with .Description | default .Summary | plainify | htmlUnescape | truncate 160 }}<small>{{ . }}</small>{{ end }}</a></li>
+      {{ end }}
+    </ul>
+    {{ else }}
+    <p class="empty">Nothing published here yet.</p>
+    {{ end }}
+    {{ end }}
+  </div>
+
+  {{ if and $isPost (ne .Params.toc false) (ge (len (findRE `<h[23]` .Content)) 2) }}
+  <aside class="book-toc" aria-label="On this page">
+    <p class="book-toc-title">On this page</p>
+    <div data-book-toc>{{ .TableOfContents }}</div>
+  </aside>
+  {{ end }}
+</div>

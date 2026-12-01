@@ -1,0 +1,10 @@
+{{ define "main" }}
+<header class="page-head notfound">
+  <h1 class="display page-title">Page not found</h1>
+  <p class="page-lede">The address may be mistyped, or the page moved when the site was rebuilt.</p>
+  <div class="actions">
+    <a class="btn btn-acid" href="{{ "/" | relURL }}">Go to the home page</a>
+    <a class="btn" href="{{ "/writing/" | relURL }}">Browse writing</a>
+  </div>
+</header>
+{{ end }}

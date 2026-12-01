@@ -1,0 +1,70 @@
+# Everything about you that the home page shows. Edit this, not the templates.
+# Leave a value empty ("") to hide it.
+
+name: Om Nagda
+role: Security Engineer
+location: Ahmedabad, India
+available: true
+available_note: Open to security engineering, VAPT and mobile security roles
+
+# The large line under your name on the home page
+statement: Security engineer who tests apps and reads memory
+
+# The large sentence in the About section; it lights up word by word as you scroll
+about_statement: >-
+  My work sits on both sides of an incident. I find weaknesses before
+  attackers do, and work out what happened after they've been in.
+
+# Search engines and link previews. Keep it under about 155 characters.
+seo_description: >-
+  Om Nagda is a security engineer in Ahmedabad working on mobile app security,
+  VAPT, Windows memory forensics and DevSecOps. Creator of DumpScope.
+
+links:
+  github: https://github.com/omnagdaa
+  linkedin: https://www.linkedin.com/in/omnagdaa/
+  email: ""
+  tryhackme: ""
+
+# The dimmed backdrop behind the hero: a screenshot from a project bundle
+avatar:
+  src: images/avatar.png
+  alt: "Psyduck holding its head, my avatar"
+hero:
+  project: /projects/dumpscope
+  image: screen-timeline.png
+  caption: DumpScope's incident timeline on a test memory image
+
+focus:
+  - name: Mobile app security
+    body: >-
+      Testing Android and iOS apps against OWASP MASVS and MASTG: local
+      storage, cryptography, network traffic, platform interaction and
+      resistance to tampering.
+    tools: [OWASP MASVS, OWASP MASTG, Android, iOS]
+  - name: VAPT
+    body: >-
+      Vulnerability assessment and penetration testing of web applications,
+      APIs and networks, ending in findings someone can reproduce and fix.
+    tools: [OWASP Top 10, API security, Network testing, Reporting]
+  - name: Memory forensics
+    body: >-
+      Windows memory analysis with Volatility 3: hidden processes, injected
+      code, network artefacts, credentials and timelines.
+    tools: [Volatility 3, YARA, DFIR, DumpScope]
+  - name: DevSecOps
+    body: >-
+      Security in the delivery pipeline: CI checks, container builds and
+      release automation with tests on every push.
+    tools: [Docker, Kubernetes, GitHub Actions, Linux]
+
+# Shown on the About page, newest first. Add years when you want them shown.
+background:
+  - title: Master's in Cyber Security
+    when: ""
+  - title: DFIR intern
+    when: ""
+  - title: Bachelor's in Cyber Security
+    when: ""
+
+languages: [Python, Bash, PowerShell, C++, Java, JavaScript]

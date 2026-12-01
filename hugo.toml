@@ -1,26 +1,36 @@
 baseURL = 'https://omnagdaa.github.io/'
-title = 'Om Nagda — Security Engineer & DevOps'
-theme = 'LoveIt'
+title = 'Om Nagda'
 locale = 'en-us'
+theme = 'nightshift'          # themes/nightshift: layouts, CSS, fonts
+enableRobotsTXT = true
+disableKinds = ['taxonomy', 'term']
 
-[log]
-  disableKinds = ["deprecated"]
+[params]
+  author = 'Om Nagda'
 
-[menu]
-  [[menu.main]]
-    identifier = "docs"
-    name = "Docs"
-    url = "/docs/"
+[markup.highlight]
+  noClasses = false
+[markup.tableOfContents]
+  startLevel = 2
+  endLevel = 3
+
+[sitemap]
+  changeFreq = 'monthly'
+
+[menus]
+  [[menus.main]]
+    name = 'Projects'
+    pageRef = '/projects'
     weight = 1
-  [[menu.main]]
-    identifier = "notes"
-    name = "Notes"
-    url = "/notes/"
+  [[menus.main]]
+    name = 'Writing'
+    pageRef = '/writing'
     weight = 2
-  [[menu.main]]
-    identifier = "writeups"
-    name = "Writeups"
-    url = "/writeups/"
+  [[menus.main]]
+    name = 'About'
+    pageRef = '/about'
     weight = 3
-
-
+  [[menus.main]]
+    name = 'Contact'
+    url = '/#contact'
+    weight = 4

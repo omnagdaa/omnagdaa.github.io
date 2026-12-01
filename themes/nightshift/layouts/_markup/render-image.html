@@ -1,0 +1,10 @@
+{{ $img := .Page.Resources.Get .Destination }}
+{{ if $img }}
+  {{ $w := $img.Resize "1440x webp q82" }}
+  <img src="{{ $w.RelPermalink }}" width="{{ $w.Width }}" height="{{ $w.Height }}" alt="{{ .Text }}" loading="lazy" decoding="async">
+{{ else if or (strings.HasPrefix .Destination "http") (strings.HasPrefix .Destination "/") }}
+  <img src="{{ .Destination | safeURL }}" alt="{{ .Text }}" loading="lazy" decoding="async">
+{{ else }}
+  {{ warnf "Image not found: %q on %s" .Destination .Page.File.Path }}
+  <span class="missing">Image not available: {{ .Text }}</span>
+{{ end }}

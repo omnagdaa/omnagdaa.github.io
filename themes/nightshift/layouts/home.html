@@ -1,0 +1,93 @@
+{{ define "main" }}
+{{ $p := hugo.Data.profile }}
+{{ $projects := (site.GetPage "/projects").Pages.ByWeight }}
+{{ $posts := (where site.RegularPages "Section" "writing").ByDate.Reverse }}
+
+<section class="hero" aria-labelledby="name">
+  <div class="hero-art" aria-hidden="true" data-parallax><canvas data-hands></canvas></div>
+  <div class="hero-inner">
+    <div class="hero-row">
+      <h1 class="display hero-name" id="name">{{ range split $p.name " " }}<span class="ln"><span>{{ . }}</span></span> {{ end }}</h1>
+      {{ with $p.avatar }}{{ with resources.Get .src }}
+      {{ $a := .Resize "440x webp q85" }}
+      <div class="avatar"><img src="{{ $a.RelPermalink }}" width="{{ $a.Width }}" height="{{ $a.Height }}" alt="{{ $p.avatar.alt }}" fetchpriority="high"></div>
+      {{ end }}{{ end }}
+    </div>
+    <div class="hero-meta">
+      <p class="hero-statement">{{ $p.statement }}</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="about" aria-labelledby="about-title">
+  <div class="sec-head">
+    <p class="sec-i">/About Me</p>
+    <h2 class="display sec-title" id="about-title" data-rv>About</h2>
+  </div>
+  <p class="say" data-say>{{ range split $p.about_statement " " }}<span class="w">{{ . }}</span> {{ end }}</p>
+  <dl class="facts about-facts" data-rv>
+    {{ with $p.background }}<dt>Education and work</dt><dd>{{ range . }}<span>{{ .title }}{{ with .when }}, {{ . }}{{ end }}</span>{{ end }}</dd>{{ end }}
+    {{ with $p.languages }}<dt>Languages</dt><dd>{{ delimit . ", " }}</dd>{{ end }}
+    {{ with $p.location }}<dt>Based in</dt><dd>{{ . }}</dd>{{ end }}
+  </dl>
+  <p class="more" data-rv><a href="{{ "/about/" | relURL }}">More about me</a></p>
+</section>
+
+<section class="sec" id="focus" aria-labelledby="focus-title">
+  <div class="sec-head">
+    <p class="sec-i">/Focus</p>
+    <h2 class="display sec-title" id="focus-title" data-rv>What I work on</h2>
+  </div>
+  <ul class="focus">
+    {{ range $i, $e := $p.focus }}
+    <li data-rv style="--i: {{ $i }}">
+      <h3>{{ .name }}</h3>
+      <p>{{ .body }}</p>
+      {{ with .tools }}<p class="tools">{{ delimit . ", " }}</p>{{ end }}
+    </li>
+    {{ end }}
+  </ul>
+</section>
+
+{{ with $projects }}
+<section class="sec" id="projects" aria-labelledby="projects-title">
+  <div class="sec-head">
+    <p class="sec-i">/Projects</p>
+    <h2 class="display sec-title" id="projects-title" data-rv>Projects</h2>
+    <a class="sec-link" href="{{ "/projects/" | relURL }}">Open the showcase</a>
+  </div>
+  <ol class="names">
+    {{ range $i, $e := . }}
+    <li data-rv style="--i: {{ $i }}"><a href="{{ .RelPermalink }}"><span class="names-i">{{ printf "%02d" (add $i 1) }}</span><span class="display">{{ .Title }}</span></a></li>
+    {{ end }}
+  </ol>
+</section>
+{{ end }}
+
+<section class="sec" id="writing" aria-labelledby="writing-title">
+  <div class="sec-head">
+    <p class="sec-i">/Writing</p>
+    <h2 class="display sec-title" id="writing-title" data-rv>Writing</h2>
+    {{ if $posts }}<a class="sec-link" href="{{ "/writing/" | relURL }}">All writing</a>{{ end }}
+  </div>
+  {{ with $posts }}
+  <ul class="posts" data-rv>{{ range first 5 . }}{{ partial "post-row.html" (dict "page" . "level" 3) }}{{ end }}</ul>
+  {{ else }}<p class="empty">Guides, notes and writeups will be listed here</p>{{ end }}
+</section>
+
+<section class="sec contact" id="contact" aria-labelledby="contact-title">
+  <div class="sec-head">
+    <p class="sec-i">/Contact</p>
+  </div>
+  <h2 class="display contact-title" id="contact-title" data-rv="mask"><span class="ln"><span>Get in</span></span> <span class="ln"><span>touch</span></span></h2>
+  <div class="contact-body" data-rv>
+    <p class="contact-lede">Hiring for security engineering, VAPT or mobile security, or want to talk shop?</p>
+    <ul class="contact-links">
+      {{ with $p.links.email }}<li><a href="mailto:{{ . }}">{{ . }}</a></li>{{ end }}
+      {{ with $p.links.linkedin }}<li><a href="{{ . }}" rel="me">LinkedIn</a></li>{{ end }}
+      {{ with $p.links.github }}<li><a href="{{ . }}" rel="me">GitHub</a></li>{{ end }}
+      {{ with $p.links.tryhackme }}<li><a href="{{ . }}" rel="me">TryHackMe</a></li>{{ end }}
+    </ul>
+  </div>
+</section>
+{{ end }}

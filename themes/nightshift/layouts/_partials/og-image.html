@@ -1,0 +1,8 @@
+{{/* Link-preview image: the page's first screenshot, else the home hero image. Returns a resource or nil. */}}
+{{ $p := hugo.Data.profile }}
+{{ $img := false }}
+{{ with .Params.screenshots }}{{ $img = $.Resources.Get (index . 0).src }}{{ end }}
+{{ if not $img }}{{ with site.GetPage $p.hero.project }}{{ $img = .Resources.Get $p.hero.image }}{{ end }}{{ end }}
+{{ $out := false }}
+{{ with $img }}{{ $out = .Fill "1200x630 top jpg q80" }}{{ end }}
+{{ return (cond (ne $out false) $out nil) }}

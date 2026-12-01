@@ -1,0 +1,39 @@
+{{ define "main" }}
+{{ partial "page-head.html" . }}
+{{ with .Pages.ByWeight }}
+{{ $n := len . }}
+{{/* On wide screens the cards scroll sideways while the page scrolls down (site.js). */}}
+<section class="showcase" data-pin aria-label="Projects">
+  <div class="pin-sticky">
+    <p class="pin-count"><span data-pin-i>01</span> / {{ printf "%02d" $n }}</p>
+    <ol class="track" data-track>
+      {{ range $i, $e := . }}
+      <li class="card">
+        <div class="card-visual">
+          {{ with $e.Params.screenshots }}{{ with $e.Resources.Get (index . 0).src }}
+            {{ partial "shot.html" (dict "img" . "alt" (printf "%s screenshot" $e.Title) "sizes" "(min-width: 900px) 880px, 94vw" "eager" (eq $i 0)) }}
+          {{ end }}{{ else }}
+            <span class="display card-big" aria-hidden="true">{{ printf "%02d" (add $i 1) }}</span>
+          {{ end }}
+        </div>
+        <div class="card-body">
+          <span class="card-i">{{ printf "%02d" (add $i 1) }}</span>
+          <div>
+            <h2 class="display card-title"><a href="{{ $e.RelPermalink }}">{{ $e.Title }}</a></h2>
+            <p class="card-sum">{{ $e.Params.summary | default $e.Params.lede | default $e.Summary | plainify }}</p>
+            {{ with $e.Params.stack }}<p class="card-stack">{{ delimit . ", " }}</p>{{ end }}
+            <p class="card-links">
+              <a href="{{ $e.RelPermalink }}">Read about {{ $e.Title }}</a>
+              {{ with $e.Params.repo }}<a href="{{ . }}">Source code</a>{{ end }}
+            </p>
+          </div>
+        </div>
+      </li>
+      {{ end }}
+    </ol>
+  </div>
+</section>
+{{ else }}
+<div class="page-body"><p class="empty">No projects listed yet</p></div>
+{{ end }}
+{{ end }}

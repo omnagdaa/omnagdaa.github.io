@@ -1,0 +1,7 @@
+{{/* A product screenshot as a responsive WebP. Args: img (resource), alt, eager (bool), sizes. */}}
+{{ with .img }}
+{{ $sm := .Resize "720x webp q82" }}{{ $lg := .Resize "1440x webp q82" }}
+<img class="shot" src="{{ $lg.RelPermalink }}" srcset="{{ $sm.RelPermalink }} 720w, {{ $lg.RelPermalink }} 1440w"
+  sizes="{{ $.sizes | default "(min-width: 1440px) 1344px, 94vw" }}" width="{{ $lg.Width }}" height="{{ $lg.Height }}"
+  alt="{{ $.alt }}"{{ if $.eager }} fetchpriority="high"{{ else }} loading="lazy"{{ end }} decoding="async">
+{{ end }}

@@ -1,0 +1,12 @@
+{{ printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  {{ range where site.Pages "Sitemap.Disable" "ne" true }}
+  {{ if and .Permalink (not .Params.noindex) (not (and (eq .Kind "section") (not .RegularPagesRecursive))) }}
+  <url>
+    <loc>{{ .Permalink }}</loc>
+    {{ if not .Lastmod.IsZero }}<lastmod>{{ .Lastmod.Format "2006-01-02" }}</lastmod>{{ end }}
+    {{ $page := . }}{{ range .Params.screenshots }}{{ with $page.Resources.Get .src }}<image:image><image:loc>{{ (.Resize "1440x webp q82").Permalink }}</image:loc></image:image>{{ end }}{{ end }}
+  </url>
+  {{ end }}
+  {{ end }}
+</urlset>

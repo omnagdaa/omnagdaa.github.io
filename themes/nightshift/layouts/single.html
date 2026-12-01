@@ -1,0 +1,12 @@
+{{ define "main" }}
+{{ if eq .Section "writing" }}{{ partial "book.html" . }}{{ else }}
+{{ partial "page-head.html" . }}
+<div class="page-body article">
+  <article class="prose">
+    {{ .Content }}
+    {{ if .Params.background }}{{ partial "background.html" . }}{{ end }}
+  </article>
+  {{ partial "toc.html" . }}
+</div>
+{{ end }}
+{{ end }}

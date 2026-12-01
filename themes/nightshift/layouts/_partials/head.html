@@ -1,0 +1,56 @@
+{{ $p := hugo.Data.profile }}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{ $title := cond .IsHome (printf "%s | Mobile Security, VAPT and Memory Forensics" site.Title) (printf "%s | %s" .Title site.Title) }}
+{{ with .Params.seoTitle }}{{ $title = . }}{{ end }}
+{{ $desc := cond .IsHome $p.seo_description (or .Description .Params.lede .Summary $p.seo_description) | plainify | htmlUnescape | strings.TrimSpace | truncate 160 }}
+<title>{{ $title }}</title>
+<meta name="description" content="{{ $desc }}">
+<meta name="author" content="{{ $p.name }}">
+{{ if or (eq .Kind "404") .Draft .Params.noindex (and (eq .Kind "section") (not .RegularPagesRecursive)) }}<meta name="robots" content="noindex">{{ else }}<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">{{ end }}
+<link rel="canonical" href="{{ .Permalink }}">
+<meta property="og:site_name" content="{{ site.Title }}">
+<meta property="og:title" content="{{ $title }}">
+<meta property="og:description" content="{{ $desc }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:locale" content="{{ replace (site.Language.Locale | default "en-us") "-" "_" }}">
+<meta name="twitter:title" content="{{ $title }}">
+<meta name="twitter:description" content="{{ $desc }}">
+{{ if and .IsPage (eq .Section "writing") }}
+<meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
+<meta property="article:modified_time" content="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}">
+<meta property="article:section" content="{{ .Parent.Title }}">
+<meta property="article:author" content="{{ "/about/" | absURL }}">
+{{ range .Params.tags }}<meta property="article:tag" content="{{ . }}">{{ end }}
+{{ end }}
+<meta property="og:type" content="{{ cond .IsPage "article" (cond .IsHome "profile" "website") }}">
+{{ $og := partial "og-image.html" . }}{{ with $og }}<meta property="og:image" content="{{ .Permalink }}">
+<meta property="og:image:width" content="{{ .Width }}"><meta property="og:image:height" content="{{ .Height }}">
+{{ $alt := $p.hero.caption }}{{ with $.Params.screenshots }}{{ $alt = (index . 0).caption }}{{ end }}{{ with $alt }}<meta property="og:image:alt" content="{{ . }}"><meta name="twitter:image:alt" content="{{ . }}">{{ end }}{{ end }}
+<meta name="twitter:card" content="{{ cond (ne $og nil) "summary_large_image" "summary" }}">
+<meta name="theme-color" content="#09090A">
+<meta name="color-scheme" content="dark light">
+<script>
+  (function (h) {
+    h.classList.add("js");
+    // Theme before first paint: the visitor's choice, else their system setting
+    var t;
+    try { t = localStorage.getItem("theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    h.setAttribute("data-theme", t);
+    if (t === "light") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#F3F1EA");
+    // The counter intro plays once per visit, on the home page, unless motion is reduced.
+    try {
+      if ({{ .IsHome }} && !sessionStorage.getItem("intro") && !matchMedia("(prefers-reduced-motion: reduce)").matches) h.classList.add("intro");
+      sessionStorage.setItem("intro", "1");
+    } catch (e) {}
+  })(document.documentElement);
+</script>
+{{ with site.Home.OutputFormats.Get "rss" }}<link rel="alternate" type="application/rss+xml" href="{{ .Permalink }}" title="{{ site.Title }}">{{ end }}
+<link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ "apple-touch-icon.png" | relURL }}">
+<link rel="preload" href="{{ "fonts/big-shoulders-display.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ "fonts/familjen-grotesk.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+{{ $css := slice (resources.Get "css/site.css") (resources.Get "css/syntax.css") | resources.Concat "css/bundle.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{ partial "schema.html" . }}

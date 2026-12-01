@@ -1,0 +1,9 @@
+{{ $p := .page }}
+<li class="post-row">
+  <time class="post-date" datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format "Jan 2006" }}</time>
+  <div>
+    {{ printf "<h%d class=\"post-title\">" (.level | default 2) | safeHTML }}<a href="{{ $p.RelPermalink }}">{{ $p.Title }}</a>{{ printf "</h%d>" (.level | default 2) | safeHTML }}
+    {{ with $p.Description | default $p.Summary | plainify | htmlUnescape | truncate 160 }}<p class="post-sum">{{ . }}</p>{{ end }}
+  </div>
+  <span class="post-kind">{{ with $p.Parent }}{{ .Title }}{{ end }}</span>
+</li>

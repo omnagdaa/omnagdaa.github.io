@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://omnagdaa.github.io/sitemap.xml

@@ -11,22 +11,24 @@ stack: ["Python", "PyQt6", "Volatility 3", "SQLite"]
 language: "Python"
 summary: "A desktop workbench for Windows memory forensics, built on Volatility 3, with cases, a merged incident timeline, automatic triage and verifiable reports."
 screenshots:
+  - src: screen-triage.png
+    caption: "Triage: leads ranked by severity beside the timeline, each with what the rule checks and how to confirm it"
   - src: screen-timeline.png
-    caption: "Incident timeline: every timestamped artefact on one chart and table"
-  - src: screen-insights.png
-    caption: "Insights: leads ranked by severity, each with what the rule checks and how to confirm it"
+    caption: "The timeline: every timestamped artefact on one chart and table, with key moments marked"
+  - src: screen-graph.png
+    caption: "Investigation graph: processes, connections and findings linked by PID and parent, with notes drawn around them"
   - src: screen-memory.png
     caption: "Memory usage: which programs held the machine's memory when it was captured"
   - src: screen-palette.png
     caption: "Command palette: every plugin and action, searchable from the keyboard"
   - src: screen-report.png
-    caption: "The examination report: executive summary, insights, timeline, audit trail and sign-off"
+    caption: "The examination report: executive summary, insights, timeline, graph, audit trail and sign-off"
   - src: screen-light.png
     caption: "Plugin results in the light theme; both themes meet WCAG AA contrast"
 highlights:
-  - "Insights engine flags hidden processes, masquerading binaries, code injection and suspicious command lines."
+  - "Triage flags hidden processes, masquerading binaries, code injection and suspicious command lines, beside a timeline of the capture."
   - "Treats evidence as hostile: no markup from the image, CSP-locked reports, no CSV formula injection."
-  - "About 620 headless tests, with ruff and pytest on every push."
+  - "About 1,200 headless tests, run on Linux and Windows for every change."
 ---
 
 ## Why I built it
@@ -44,22 +46,26 @@ Volatility 3 is the standard tool for memory analysis, but it only runs from the
 ## How an investigation runs
 
 1. **New case.** Record the case and examiner details, then drop in the memory image.
-2. **Identify the image.** The sidebar shows the OS, how confident the detection is, and the Windows build.
-3. **Hash the evidence.** MD5 and SHA-256 are recorded for every data source.
-4. **Run plugins** from the ribbon. Rows stream into a tab per plugin and are saved to the case.
+2. **Identify the image.** The Case tab shows the OS, how confident the detection is, and the Windows build.
+3. **Hash the evidence.** MD5 and SHA-256 are recorded for the image.
+4. **Run plugins** from the Artifacts panel. Rows stream into a tab per plugin and are saved to the case.
 5. **Bookmark, tag and extract.** Dump a suspicious process's executable, DLLs or memory for further analysis.
-6. **Review Insights and the Timeline.** Collect fills in any plugins they still need.
+6. **Review Triage.** Collect Data runs any plugins it still needs.
 7. **Generate a report** with **Ctrl+R**. Verify the folder with `sha256sum -c SHA256SUMS`.
 
-## Incident timeline
+## Triage
 
-The Timeline tab merges timestamps from every plugin run on the image into one chronology: process creation and exit, DLL loads, network connections, threads, user sessions, UserAssist and ShimCache execution, MFT file activity and unloaded drivers. Events reported by several plugins are de-duplicated, and command lines from `cmdline` annotate process and network events.
+The Triage tab puts the leads an examiner would look at first beside a timeline of the whole capture. Selecting a lead shows its evidence and narrows the timeline to its process.
+
+Each lead has a severity, an explanation, the evidence behind it, and the plugin it came from. The rules are written to stay quiet on a clean host: exited parents (normal for `csrss.exe` and `explorer.exe`), System32 paths in any spelling, private-network traffic and listening sockets are not flagged.
+
+The timeline merges timestamps from every plugin run on the image into one chronology: process creation and exit, DLL loads, network connections, threads, user sessions, UserAssist and ShimCache execution, MFT file activity and unloaded drivers. Events reported by several plugins are de-duplicated, and command lines from `cmdline` annotate process and network events.
 
 Time ranges are relative to the image's own first and last events, not to today, because a memory image is frozen at the moment it was acquired.
 
-## Insights
+## Investigation graph
 
-The Insights tab triages stored output automatically. Each finding has a severity, an explanation, the evidence behind it, and the plugin it came from. The rules are written to stay quiet on a clean host: exited parents (normal for `csrss.exe` and `explorer.exe`), System32 paths in any spelling, private-network traffic and listening sockets are not flagged.
+The Graph tab is where you lay out how the evidence connects. Right-click a result row, a bookmark or a finding to put it on the graph, and related items link up on their own: a process to its parent and children, a connection or file to the process with its PID. Draw boxes, arrows and notes around them, group and undo, and the graph goes into the report as laid out.
 
 ## Treating evidence as hostile
 
@@ -74,11 +80,11 @@ Everything in a memory image (process names, command lines, paths) can be chosen
 
 ## Reporting
 
-A report is a self-contained folder inside the case: an `index.html` that needs no network or JavaScript, a machine-readable `report.json`, every plugin run as CSV, the timeline, insights, bookmarks, extracted files, the audit trail, and a `SHA256SUMS` manifest compatible with `sha256sum -c`.
+A report is a self-contained folder inside the case: an `index.html` that needs no network or JavaScript, a machine-readable `report.json`, every plugin run as CSV, the timeline, insights, bookmarks, extracted files, the audit trail, and a `SHA256SUMS` manifest compatible with `sha256sum -c`. The investigation graph is drawn in the report as laid out, with tables of its nodes and links.
 
 ## Testing
 
-The suite runs headless on Qt's offscreen platform. A stub Volatility emits the awkward output shapes the real CLI can produce, and a fixture of a compromised host (encoded PowerShell, a lookalike `scvhost.exe`, an injected explorer, a rogue `lsass.exe`) drives end-to-end tests through collect, timeline, insights and report. GitHub Actions runs ruff and the tests on every push.
+The suite runs headless on Qt's offscreen platform. A stub Volatility emits the awkward output shapes the real CLI can produce, and a fixture of a compromised host (encoded PowerShell, a lookalike `scvhost.exe`, an injected explorer, a rogue `lsass.exe`) drives end-to-end tests through collect, triage and report. GitHub Actions runs ruff, ty and the tests on Linux and Windows for every change.
 
 ## Install
 

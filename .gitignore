@@ -2,3 +2,4 @@
 public/
 resources/
 __pycache__/
+.venv/

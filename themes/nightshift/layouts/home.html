@@ -4,7 +4,7 @@
 {{ $posts := (where site.RegularPages "Section" "writing").ByDate.Reverse }}
 
 <section class="hero" aria-labelledby="name">
-  <div class="hero-art" aria-hidden="true" data-parallax><canvas data-hands></canvas></div>
+  <div class="hero-art" aria-hidden="true"><canvas data-hands></canvas></div>
   <div class="hero-inner">
     <div class="hero-row">
       <h1 class="display hero-name" id="name">{{ range split $p.name " " }}<span class="ln"><span>{{ . }}</span></span> {{ end }}</h1>

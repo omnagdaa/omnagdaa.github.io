@@ -98,7 +98,10 @@
     var tocLinks = {};
     toc.querySelectorAll("a[href^='#']").forEach(function (a) { tocLinks[decodeURIComponent(a.hash.slice(1))] = a; });
     var heads = document.querySelectorAll(".book-prose :is(h2, h3)[id]");
+    var active;
     var mark = function (id) {
+      if (id === active) return;
+      active = id;
       Object.keys(tocLinks).forEach(function (k) { tocLinks[k].setAttribute("aria-current", k === id ? "location" : "false"); });
     };
     // The current section is the last heading that has passed the upper part of the viewport
@@ -120,23 +123,24 @@
     entries.forEach(function (e) {
       if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
     });
-  }, { rootMargin: "0px 0px -10% 0px" });
+  }, { rootMargin: "0px 0px 80px 0px" });
   document.querySelectorAll("[data-rv]").forEach(function (el) { io.observe(el); });
 
   /* ---------- Scroll-linked moments ---------- */
   var say = document.querySelector("[data-say]");
   var words = say ? say.querySelectorAll(".w") : [];
-  var bg = document.querySelector("[data-parallax]");
+  var lit = 0;
   var pin = document.querySelector("[data-pin]");
   var track = pin && pin.querySelector("[data-track]");
   var count = pin && pin.querySelector("[data-pin-i]");
   var cards = track ? track.children : [];
   // Stack cards when a short viewport would clip their links.
   var wide = matchMedia("(min-width: 900px) and (min-height: 760px)");
-  if (!pin && !bg && !say) return;
+  if (!pin && !say) return;
   var dist = 0;
   var clamp = function (v) { return Math.min(1, Math.max(0, v)); };
-  var topH = function () { return document.querySelector(".top").offsetHeight; };
+  var topBar = document.querySelector(".top");
+  var topH = function () { return topBar.offsetHeight; };
 
   function measure() {
     if (!pin) return;
@@ -160,14 +164,14 @@
       var r = say.getBoundingClientRect();
       var p = clamp((vh * 0.85 - r.top) / (r.height + vh * 0.5));
       var on = Math.round(p * words.length);
-      for (var i = 0; i < words.length; i++) words[i].classList.toggle("on", i < on);
+      while (lit < on) words[lit++].classList.add("on");
+      while (lit > on) words[--lit].classList.remove("on");
     }
-    // The hero art drifts down a little and fades away over the first half screen of scrolling
-    if (bg) { bg.style.transform = "translate3d(0," + scrollY * 0.2 + "px,0)"; bg.style.opacity = clamp(1 - scrollY / (vh * 0.55)); }
     if (pin && wide.matches && dist) {
       var q = clamp((topH() - pin.getBoundingClientRect().top) / dist);
       track.style.transform = "translate3d(" + -q * dist + "px,0,0)";
-      count.textContent = String(Math.min(cards.length, 1 + Math.floor(q * cards.length))).padStart(2, "0");
+      var label = String(Math.min(cards.length, 1 + Math.floor(q * cards.length))).padStart(2, "0");
+      if (count.textContent !== label) count.textContent = label;
     }
   }
 

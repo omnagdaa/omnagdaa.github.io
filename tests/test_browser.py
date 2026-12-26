@@ -128,3 +128,39 @@ class Browser(unittest.TestCase):
         self.assertEqual(blocked, "script-src-elem")
         self.assertFalse(p.evaluate("Boolean(window.inlineRan)"))
         self.errors = [msg for msg in self.errors if "Content Security Policy" not in msg]
+
+    def test_home_animation_sleeps_and_resumes(self):
+        p = self.page
+        p.emulate_media(reduced_motion="no-preference")
+        p.set_viewport_size({"width": 1440, "height": 900})
+        p.add_init_script("""window.paintCount = 0;
+            for (const op of ['drawImage', 'fillText']) {
+                const original = CanvasRenderingContext2D.prototype[op];
+                CanvasRenderingContext2D.prototype[op] = function(...args) {
+                    if (this.canvas.isConnected) window.paintCount++;
+                    return original.apply(this,args);
+                };
+            }""")
+        p.goto(self.url)
+        self.assertGreater(p.evaluate("window.paintCount"), 0)
+        p.evaluate("scrollTo({top: innerHeight * .59, behavior:'instant'})")
+        expect(p.locator(".hero-art")).to_have_css("opacity", "0")
+        p.wait_for_timeout(120)
+        paused = p.evaluate("window.paintCount")
+        p.wait_for_timeout(300)
+        self.assertEqual(p.evaluate("window.paintCount"), paused)
+        p.evaluate("scrollTo({top: 0, behavior:'instant'})")
+        expect(p.locator(".hero-art")).to_have_css("opacity", "1")
+        p.wait_for_timeout(300)
+        self.assertGreater(p.evaluate("window.paintCount"), paused)
+
+    def test_direct_navigation(self):
+        p = self.page
+        p.emulate_media(reduced_motion="no-preference")
+        p.goto(self.url + "/about/")
+        self.assertEqual(p.locator(".top").evaluate("el => getComputedStyle(el).animationName"), "none")
+        p.locator("[data-menu]").click()
+        p.locator("#nav a[href='/writing/']").click()
+        expect(p.locator("h1")).to_have_text("Writing")
+        p.go_back()
+        expect(p.locator("h1")).to_have_text("About")

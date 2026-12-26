@@ -22,7 +22,7 @@
   --line: #222226;
   --line-2: #3a3a3f;
   --text: #eceae4;
-  --soft: #a5a5ad;
+  --soft: #98989e;
   --acid: #d4ff3f;          /* fills: buttons, selection */
   --acid-hover: #e2ff7a;
   --acc: #d4ff3f;           /* the accent as text, lines and small marks */
@@ -38,7 +38,6 @@
   --top: 64px;
   --r: 8px;
   --open: 180ms;
-  --close: 120ms;
   --ease: cubic-bezier(.16, 1, .3, 1);
   color-scheme: dark;
 }
@@ -50,7 +49,7 @@
   --line: #dbd7cc;
   --line-2: #bcb7aa;
   --text: #141416;
-  --soft: #535258;
+  --soft: #5c5b60;
   --acid-hover: #c8f52b;
   --acc: #4a6a00;
   color-scheme: light;
@@ -110,9 +109,7 @@ button:active, .btn:active { transform: scale(.98); }
 /* ---------- Header ---------- */
 .top {
   position: sticky; top: 0; z-index: 50;
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg);
 }
 .top-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: var(--top); }
 .mark { font: 700 1.375rem/1 var(--d); text-transform: uppercase; letter-spacing: .02em; text-decoration: none; }
@@ -156,11 +153,10 @@ button:active, .btn:active { transform: scale(.98); }
 /* ---------- Home: hero ---------- */
 .hero { position: relative; isolation: isolate; display: grid; align-content: end; min-height: calc(100svh - var(--top)); padding-block: 48px clamp(32px, 4vw, 56px); }
 /* The ASCII art sits above the name, full bleed, and dissolves into the page at every edge */
-.hero-art { position: relative; z-index: -1; width: 100vw; margin-left: calc(50% - 50vw); height: clamp(260px, 44svh, 500px); margin-bottom: calc(-1 * clamp(8px, 2vw, 32px));
-  -webkit-mask: radial-gradient(ellipse 58% 62% at 50% 50%, #000 52%, transparent 100%); mask: radial-gradient(ellipse 58% 62% at 50% 50%, #000 52%, transparent 100%); }
+.hero-art { position: relative; z-index: -1; width: 100vw; margin-left: calc(50% - 50vw); height: clamp(260px, 44svh, 500px); margin-bottom: calc(-1 * clamp(8px, 2vw, 32px)); }
 .hero-art canvas { display: block; width: 100%; height: 100%; }
 .hero-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-/* The avatar: a cut-out on a soft blob that slowly changes shape, with an outline drifting out of phase */
+/* The two outlines rotate independently around the avatar. */
 .avatar { position: relative; flex: none; display: grid; place-items: center; width: clamp(96px, 17vw, 260px); aspect-ratio: 1; margin-right: clamp(16px, 7vw, 120px);
   border-radius: 58% 42% 55% 45% / 46% 56% 44% 54%; background: radial-gradient(circle at 50% 38%, var(--raise), var(--panel) 72%); }
 .avatar::before, .avatar::after { content: ""; position: absolute; border-radius: inherit; pointer-events: none; }
@@ -198,7 +194,7 @@ button:active, .btn:active { transform: scale(.98); }
 .names { border-bottom: 1px solid var(--line); }
 .names li { border-top: 1px solid var(--line); }
 .names a { display: flex; align-items: baseline; gap: 24px; padding: 20px 0; text-decoration: none; }
-.names .display { font-size: clamp(2.5rem, 6vw, 5.5rem); transition: transform .6s var(--ease), color .2s var(--ease); }
+.names .display { font-size: clamp(2.5rem, 6vw, 5.5rem); transition: transform .26s var(--ease), color .2s var(--ease); }
 .names a:hover .display { color: var(--acc); transform: translateX(12px); }
 .names-i { min-width: 32px; color: var(--soft); font-size: .875rem; font-variant-numeric: tabular-nums; }
 
@@ -376,52 +372,36 @@ html:not(.js) .book-filter { display: none; }
 .facts dd { margin-bottom: 12px; }
 .facts dd span { display: block; }
 
-/* ---------- Motion ----------
-   One load sequence (counter intro on the first home visit, then the hero rises),
-   reveals as sections enter, and a few scroll-linked moments driven by site.js. */
-:root { --d0: .1s; }
-.intro { --d0: .26s; }
+/* Keep navigation and page content available while the home artwork settles. */
 .loader { display: none; }
 @property --n { syntax: "<integer>"; inherits: false; initial-value: 0; }
-.intro .loader {
-  position: fixed; inset: 0; z-index: 100; pointer-events: none;
-  display: flex; justify-content: space-between; align-items: flex-end;
-  padding: var(--pad); background: var(--panel);
-  font-size: clamp(1.5rem, 3vw, 2.5rem);
-  animation: lift .28s cubic-bezier(.76, 0, .24, 1) .24s forwards;
-}
-.loader-n { font-size: clamp(5rem, 14vw, 12rem); line-height: .8; color: var(--acc); }
-.loader-n::after { content: counter(n); counter-reset: n var(--n); animation: count .22s cubic-bezier(.45, 0, .55, 1) forwards; }
-
 @media (prefers-reduced-motion: no-preference) {
-  .top { animation: drop .36s var(--ease) var(--d0) both; }
-  .hero-name .ln > span { animation: up .55s var(--ease) calc(var(--d0) + .15s) both; }
-  .hero-name .ln:nth-child(2) > span { animation-delay: calc(var(--d0) + .25s); }
-  .hero-meta > * { animation: rise .48s var(--ease) calc(var(--d0) + .18s) both; }
-  .avatar { animation: rise .48s var(--ease) calc(var(--d0) + .12s) both, morph 14s ease-in-out calc(var(--d0) + 1.6s) infinite; }
-  .avatar::before { animation: morph 11s ease-in-out infinite reverse, spin 40s linear infinite; }
-  .avatar::after { animation: morph 17s ease-in-out -6s infinite, spin 60s linear infinite reverse; }
-  .page-head > * { animation: rise .4s var(--ease) calc(var(--d0) + .1s) both; }
-  .page-head > :nth-child(2) { animation-delay: calc(var(--d0) + .18s); }
+  .intro .loader {
+    position: absolute; top: calc(var(--top) + 12px); right: var(--pad);
+    z-index: 1; pointer-events: none; display: flex; align-items: baseline; gap: 8px;
+    color: var(--soft); font-size: 1rem;
+    animation: fade-out .16s ease-out .4s forwards;
+  }
+  .loader-n { color: var(--acc); width: 3ch; font-variant-numeric: tabular-nums; text-align: right; }
+  .loader-n::after { content: counter(n); counter-reset: n var(--n); animation: count .38s ease-in-out forwards; }
+  .hero-name .ln > span { animation: up .58s var(--ease) both; }
+  .hero-name .ln:nth-child(2) > span { animation-delay: .06s; }
+  .hero-meta, .avatar { animation: rise .42s var(--ease) both; }
+  .avatar::before { animation: spin 40s linear infinite; }
+  .avatar::after { animation: spin 60s linear infinite reverse; }
 }
 @keyframes count { to { --n: 100; } }
-@keyframes lift { to { transform: translateY(-100%); visibility: hidden; } }
-@keyframes drop { from { opacity: 0; transform: translateY(-100%); } }
-@keyframes up { from { transform: translateY(105%); } }
-@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
-@keyframes morph {
-  25% { border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; }
-  50% { border-radius: 63% 37% 45% 55% / 55% 62% 38% 45%; }
-  75% { border-radius: 38% 62% 52% 48% / 62% 38% 62% 38%; }
-}
+@keyframes fade-out { to { opacity: 0; visibility: hidden; } }
+@keyframes up { from { transform: translateY(100%); } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes spin { to { transform: rotate(1turn); } }
 
 /* "rv-ready" is set by site.js, so nothing is hidden if the script never runs */
-.rv-ready [data-rv]:not([data-rv="mask"]) { opacity: 0; transform: translateY(28px); }
+.rv-ready [data-rv]:not([data-rv="mask"]) { opacity: 0; transform: translateY(12px); }
 .rv-ready [data-rv].in { opacity: 1; transform: none; transition: opacity .32s var(--ease), transform .45s var(--ease); transition-delay: calc(var(--i, 0) * 55ms); }
 .rv-ready [data-rv="mask"] .ln > span { transform: translateY(110%); }
-.rv-ready [data-rv="mask"].in .ln > span { transform: none; transition: transform 1.4s var(--ease); }
-.rv-ready [data-rv="mask"].in .ln + .ln > span { transition-delay: .12s; }
+.rv-ready [data-rv="mask"].in .ln > span { transform: none; transition: transform .52s var(--ease); }
+.rv-ready [data-rv="mask"].in .ln + .ln > span { transition-delay: .06s; }
 .rv-ready .say .w { color: var(--soft); transition: color .4s var(--ease); }
 .rv-ready .say .w.on { color: var(--text); }
 li[data-rv]:nth-child(2) { --i: 1; }
@@ -429,18 +409,14 @@ li[data-rv]:nth-child(3) { --i: 2; }
 li[data-rv]:nth-child(n+4) { --i: 3; }
 .rv-ready [data-rv]:focus-within { opacity: 1; transform: none; transition: none; }
 @keyframes unfold { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  ::view-transition-old(root) { animation-duration: var(--close); }
-  ::view-transition-new(root) { animation-duration: var(--open); }
-}
 @media (max-width: 540px) {
   .sec-head { grid-template-columns: minmax(0, 1fr); }
   .sec-link { justify-self: start; }
+  .hero { align-content: center; }
   .hero-row { gap: 12px; }
-  .hero-name { font-size: 18vw; }
-  .avatar { margin-right: 4vw; width: 24vw; }
-  .hero-art { height: clamp(180px, 37svh, 340px); }
+  .hero-name { font-size: clamp(4.25rem, 20vw, 6.75rem); }
+  .avatar { margin-right: 5vw; width: clamp(82px, 24vw, 106px); }
+  .hero-art { height: clamp(210px, 44svh, 420px); }
   .sec { padding-top: 88px; }
   .card-body { grid-template-columns: 24px minmax(0, 1fr); gap: 8px; }
   .names a { gap: 12px; }
@@ -449,6 +425,5 @@ li[data-rv]:nth-child(n+4) { --i: 3; }
 .prose, .card-body, .points, .book-card { overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: reduce) {
-  .intro .loader { display: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

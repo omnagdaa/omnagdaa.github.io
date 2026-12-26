@@ -4,7 +4,7 @@
   <div class="project-bar">
     {{ with .Params.stack }}<p>Built with {{ delimit . ", " }}</p>{{ end }}
     <div class="actions">
-      {{ with .Params.repo }}<a class="btn btn-acid" href="{{ . }}">Source on GitHub</a>{{ end }}
+      {{ with .Params.repo }}<a class="btn btn-acid" href="{{ . }}">Source on GitHub</a>{{ end }}{{ if .Params.privateSource }}<a class="btn btn-acid" href="{{ "/#contact" | relURL }}">Ask about source access</a>{{ end }}
       {{ with .Params.releases }}<a class="btn" href="{{ . }}">Download a release</a>{{ end }}
     </div>
   </div>

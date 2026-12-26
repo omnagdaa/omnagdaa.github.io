@@ -254,7 +254,7 @@
 
   var start = performance.now();
   var pointer = null, aim = null;   // aim follows the pointer; pointer eases towards it
-  var delay = root.classList.contains("intro") ? 2200 : 300;
+  var delay = root.classList.contains("intro") ? 280 : 0;
 
   function render(now) {
     var t = (now - start) / 1000;
@@ -262,7 +262,7 @@
     // The light drifts over the hands from upper left towards upper right and back
     var a = still ? -2.2 : -2.2 + 0.75 * Math.sin(t * 0.3);
     var lx = Math.cos(a) * 0.85, ly = Math.sin(a) * 0.85, lz = 0.52;
-    var reveal = still ? 1 : Math.min(1, Math.max(0, (now - start - delay) / 1800));
+    var reveal = still ? 1 : Math.min(1, Math.max(0, (now - start - delay) / 650));
     var step = Math.floor(t * 9);
     var aspect = lh / cw;
     // Spark: jumps every 4 s; the fingertips glow while it does
@@ -368,7 +368,11 @@
     new MutationObserver(function () { render(performance.now()); }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     return;
   }
-  addEventListener("resize", function () { layout(); });
+  var resizeTimer;
+  addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(layout, 100);
+  });
   var hero = cvs.closest(".hero") || document.body;
   hero.addEventListener("pointermove", function (e) {
     var r = cvs.getBoundingClientRect();

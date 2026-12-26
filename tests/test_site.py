@@ -131,3 +131,10 @@ class PublishedSite(unittest.TestCase):
                 for tag in page.select("script[src],link[rel=stylesheet]"):
                     data = local(tag.get("src") or tag["href"]).read_bytes()
                     self.assertEqual(tag["integrity"], "sha256-" + base64.b64encode(hashlib.sha256(data).digest()).decode())
+
+    def test_private_repository(self):
+        for path in ["projects/", "projects/dumpscope/"]:
+            doc = parse(local(path))
+            self.assertFalse(doc.select('a[href^="https://github.com/omnagdaa/dumpscope"]'))
+            self.assertTrue(doc.select('main a[href="/#contact"]'))
+            self.assertNotIn("codeRepository", str(doc))

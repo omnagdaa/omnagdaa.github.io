@@ -1,4 +1,4 @@
-// Site behaviour, no dependencies. The "js" class is set in <head>; without JS the
+// Site behaviour, no dependencies. The "js" class is added only after controls bind. Without JS the
 // nav stays visible, every section is shown and the projects stack vertically.
 (function () {
   var root = document.documentElement;
@@ -32,41 +32,74 @@
     btn.addEventListener("click", function () { set(btn.getAttribute("aria-expanded") !== "true"); });
     nav.addEventListener("click", function (e) { if (e.target.closest("a")) set(false); });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && nav.classList.contains("is-open")) { set(false); btn.focus(); }
+      if (e.key === "Escape" && nav.classList.contains("is-open")) { e.preventDefault(); set(false); btn.focus(); }
     });
     matchMedia("(min-width: 760px)").addEventListener("change", function (m) { if (m.matches) set(false); });
   }
 
   /* ---------- Writing: page filter, pages menu, outline that follows the reader ---------- */
   var filter = document.querySelector("[data-book-filter]");
-  if (filter) {
-    var links = document.querySelectorAll("[data-book-nav] li");
-    filter.addEventListener("input", function () {
+  var pagesBtn = document.querySelector("[data-book-menu]");
+  if (filter && pagesBtn) {
+    var side = document.getElementById("book-side");
+    var links = side.querySelectorAll("[data-book-nav] li");
+    var groups = side.querySelectorAll(".book-group");
+    var empty = side.querySelector("[data-book-none]");
+    var mobile = matchMedia("(max-width: 899px)");
+    var timer;
+
+    function togglePages(open) {
+      side.classList.toggle("is-open", open);
+      pagesBtn.setAttribute("aria-expanded", String(open));
+      if (open) filter.focus();
+    }
+    function applyFilter() {
       var q = filter.value.trim().toLowerCase(), shown = 0;
-      links.forEach(function (li) { var hit = li.textContent.toLowerCase().indexOf(q) > -1; li.hidden = !hit; shown += hit; });
-      document.querySelectorAll("[data-book-nav] ul").forEach(function (ul) {
-        var p = ul.previousElementSibling;
-        if (p && p.classList.contains("book-group")) p.hidden = !ul.querySelector("li:not([hidden])");
+      links.forEach(function (li) {
+        li.hidden = !li.textContent.toLowerCase().includes(q);
+        if (!li.hidden) shown++;
       });
-      document.querySelector("[data-book-none]").hidden = shown > 0;
+      groups.forEach(function (group) {
+        group.hidden = !group.nextElementSibling.querySelector("li:not([hidden])");
+      });
+      empty.hidden = shown > 0;
+    }
+
+    pagesBtn.addEventListener("click", function () {
+      togglePages(!side.classList.contains("is-open"));
+    });
+    mobile.addEventListener("change", function () { togglePages(false); });
+    filter.addEventListener("input", function () {
+      clearTimeout(timer);
+      if (filter.value) timer = setTimeout(applyFilter, 120);
+      else applyFilter();
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); filter.focus(); }
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      if (e.key === "/" && !e.target.closest("input,textarea,select,[contenteditable]")) {
+        e.preventDefault();
+        if (mobile.matches) togglePages(true);
+        else filter.focus();
+      }
+      if (e.key !== "Escape" || nav.classList.contains("is-open")) return;
+      if (document.activeElement === filter && filter.value) {
+        e.preventDefault();
+        clearTimeout(timer);
+        filter.value = "";
+        applyFilter();
+      } else if (side.classList.contains("is-open")) {
+        togglePages(false);
+        pagesBtn.focus();
+      }
     });
   }
-  var pagesBtn = document.querySelector("[data-book-menu]");
-  if (pagesBtn) pagesBtn.addEventListener("click", function () {
-    var open = pagesBtn.getAttribute("aria-expanded") !== "true";
-    pagesBtn.setAttribute("aria-expanded", String(open));
-    document.getElementById("book-side").classList.toggle("is-open", open);
-  });
   var toc = document.querySelector("[data-book-toc]");
   if (toc && "IntersectionObserver" in window) {
     var tocLinks = {};
     toc.querySelectorAll("a[href^='#']").forEach(function (a) { tocLinks[decodeURIComponent(a.hash.slice(1))] = a; });
     var heads = document.querySelectorAll(".book-prose :is(h2, h3)[id]");
     var mark = function (id) {
-      Object.keys(tocLinks).forEach(function (k) { tocLinks[k].toggleAttribute("aria-current", k === id); });
+      Object.keys(tocLinks).forEach(function (k) { tocLinks[k].setAttribute("aria-current", k === id ? "location" : "false"); });
     };
     // The current section is the last heading that has passed the upper part of the viewport
     var spy = function () {
@@ -78,6 +111,7 @@
     spy();
   }
 
+  root.classList.add("js");
   if (still || !("IntersectionObserver" in window)) return;
 
   /* ---------- Reveal sections as they enter ---------- */
@@ -97,7 +131,9 @@
   var track = pin && pin.querySelector("[data-track]");
   var count = pin && pin.querySelector("[data-pin-i]");
   var cards = track ? track.children : [];
-  var wide = matchMedia("(min-width: 900px)");
+  // Stack cards when a short viewport would clip their links.
+  var wide = matchMedia("(min-width: 900px) and (min-height: 760px)");
+  if (!pin && !bg && !say) return;
   var dist = 0;
   var clamp = function (v) { return Math.min(1, Math.max(0, v)); };
   var topH = function () { return document.querySelector(".top").offsetHeight; };
@@ -105,7 +141,14 @@
   function measure() {
     if (!pin) return;
     pin.classList.toggle("pin-on", wide.matches);
-    if (!wide.matches) { pin.style.height = ""; track.style.transform = ""; return; }
+    if (!wide.matches) { dist = 0; pin.style.height = ""; track.style.transform = ""; return; }
+    if (track.offsetHeight + count.offsetHeight + 24 > innerHeight - topH()) {
+      pin.classList.remove("pin-on");
+      pin.style.height = "";
+      track.style.transform = "";
+      dist = 0;
+      return;
+    }
     dist = Math.max(0, track.offsetWidth - root.clientWidth);
     pin.style.height = (innerHeight - topH() + dist) + "px";
   }
@@ -120,7 +163,7 @@
       for (var i = 0; i < words.length; i++) words[i].classList.toggle("on", i < on);
     }
     // The hero art drifts down a little and fades away over the first half screen of scrolling
-    if (bg && scrollY < vh) { bg.style.transform = "translate3d(0," + scrollY * 0.2 + "px,0)"; bg.style.opacity = clamp(1 - scrollY / (vh * 0.55)); }
+    if (bg) { bg.style.transform = "translate3d(0," + scrollY * 0.2 + "px,0)"; bg.style.opacity = clamp(1 - scrollY / (vh * 0.55)); }
     if (pin && wide.matches && dist) {
       var q = clamp((topH() - pin.getBoundingClientRect().top) / dist);
       track.style.transform = "translate3d(" + -q * dist + "px,0,0)";
@@ -138,11 +181,13 @@
   addEventListener("resize", function () { measure(); update(); });
   addEventListener("load", function () { measure(); update(); });
   measure(); update();
+  addEventListener("pageshow", onScroll);
 
   // Keyboard: tabbing into a card scrolls the page so the track brings it into view
   if (track) track.addEventListener("focusin", function (e) {
     if (!wide.matches || !dist) return;
     var card = e.target.closest(".card");
+    if (!card) return;
     var x = Math.min(dist, Math.max(0, card.offsetLeft - parseFloat(getComputedStyle(track).paddingLeft)));
     scrollTo(0, pin.getBoundingClientRect().top + scrollY - topH() + x);
   });

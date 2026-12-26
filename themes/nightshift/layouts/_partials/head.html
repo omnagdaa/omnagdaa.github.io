@@ -1,17 +1,18 @@
 {{ $p := hugo.Data.profile }}
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {{ $title := cond .IsHome (printf "%s (%s) | Security Engineer" site.Title $p.handle) (printf "%s | %s" .Title site.Title) }}
 {{ with .Params.seoTitle }}{{ $title = . }}{{ end }}
 {{ $desc := cond .IsHome $p.seo_description (or .Description .Params.lede .Summary $p.seo_description) | plainify | htmlUnescape | strings.TrimSpace | truncate 160 }}
-{{ $noindex := or (eq .Kind "404") .Draft .Params.noindex (and (eq .Kind "section") (not .RegularPagesRecursive)) }}
 {{ $article := and .IsPage (eq .Section "writing") }}
 {{ $profile := or .IsHome (eq . (site.GetPage "/about")) }}
 <title>{{ $title }}</title>
 <meta name="author" content="{{ $p.name }}">
-{{ if $noindex }}
+{{ if or .Draft .Params.noindex }}
 <meta name="robots" content="noindex">
-{{ else }}
+{{ else if ne .Kind "404" }}
 <meta name="description" content="{{ $desc }}">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <link rel="canonical" href="{{ .Permalink }}">
@@ -41,22 +42,8 @@
 {{ end }}
 <meta name="theme-color" content="#09090A">
 <meta name="color-scheme" content="dark light">
-<script>
-  (function (h) {
-    h.classList.add("js");
-    // Theme before first paint: the visitor's choice, else their system setting
-    var t;
-    try { t = localStorage.getItem("theme"); } catch (e) {}
-    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-    h.setAttribute("data-theme", t);
-    if (t === "light") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#F3F1EA");
-    // The counter intro plays once per visit, on the home page, unless motion is reduced.
-    try {
-      if ({{ .IsHome }} && !sessionStorage.getItem("intro") && !matchMedia("(prefers-reduced-motion: reduce)").matches) h.classList.add("intro");
-      sessionStorage.setItem("intro", "1");
-    } catch (e) {}
-  })(document.documentElement);
-</script>
+{{ $boot := resources.Get "js/theme.js" | minify | fingerprint }}
+<script src="{{ $boot.RelPermalink }}" integrity="{{ $boot.Data.Integrity }}"></script>
 {{ with site.Home.OutputFormats.Get "rss" }}<link rel="alternate" type="application/rss+xml" href="{{ .Permalink }}" title="{{ site.Title }}">{{ end }}
 <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{ "apple-touch-icon.png" | relURL }}">

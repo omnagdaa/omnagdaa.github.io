@@ -6,16 +6,17 @@ draft: false
 toc: true
 weight: 5
 description: "A guide to advanced memory analysis with Volatility 3: the plugin workflow and the steps to verify kernel profiles and process injection."
-aliases: ["/docs/memory_analysis_guide/"]   # its old address keeps working
+slug: memory-analysis-guide
+aliases:
+  - /docs/memory_analysis_guide/
+  - /writing/docs/memory_analysis_guide/
 ---
 
-Welcome to the advanced memory analysis guide. Below is a structural preview of our analysis interface.
+## Tool analysis flow
 
-### Tool Analysis Flow
-Here is how the Volatility3 plugin wizard populates active memory image tracks:
+In [DumpScope]({{< relref "/projects/dumpscope" >}}), each Volatility 3 plugin sends its results to a separate tab. The incident timeline brings events from those tabs together so you can compare them in order.
 
-![Volatility Analysis Interface Wizard](images/volatility-wizard.png)
+## Verification steps
 
-## Verification Steps
-1. Parse the kernel profiles.
-2. Cross-reference process injection nodes.
+1. Check that the detected Windows build and kernel symbols match the memory image.
+2. Compare suspected process injection findings with process start times and the evidence in the original plugin results.

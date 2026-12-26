@@ -9,8 +9,9 @@
     <div class="hero-row">
       <h1 class="display hero-name" id="name">{{ range split $p.name " " }}<span class="ln"><span>{{ . }}</span></span> {{ end }}</h1>
       {{ with $p.avatar }}{{ with resources.Get .src }}
-      {{ $a := .Resize "440x webp q85" }}
-      <div class="avatar"><img src="{{ $a.RelPermalink }}" width="{{ $a.Width }}" height="{{ $a.Height }}" alt="{{ $p.avatar.alt }}" fetchpriority="high"></div>
+      {{ $a := .Resize "440x webp q82" }}{{ $small := .Resize "180x webp q82" }}
+      <div class="avatar"><img src="{{ $a.RelPermalink }}" srcset="{{ $small.RelPermalink }} 180w, {{ $a.RelPermalink }} 440w"
+          sizes="clamp(70px, 12.24vw, 188px)" decoding="async" width="{{ $a.Width }}" height="{{ $a.Height }}" alt="{{ $p.avatar.alt }}" fetchpriority="high"></div>
       {{ end }}{{ end }}
     </div>
     <div class="hero-meta">
@@ -40,7 +41,7 @@
   </div>
   <ul class="focus">
     {{ range $i, $e := $p.focus }}
-    <li data-rv style="--i: {{ $i }}">
+    <li data-rv>
       <h3>{{ .name }}</h3>
       <p>{{ .body }}</p>
       {{ with .tools }}<p class="tools">{{ delimit . ", " }}</p>{{ end }}
@@ -58,7 +59,7 @@
   </div>
   <ol class="names">
     {{ range $i, $e := . }}
-    <li data-rv style="--i: {{ $i }}"><a href="{{ .RelPermalink }}"><span class="names-i">{{ printf "%02d" (add $i 1) }}</span><span class="display">{{ .Title }}</span></a></li>
+    <li data-rv><a href="{{ .RelPermalink }}"><span class="names-i">{{ printf "%02d" (add $i 1) }}</span><span class="display">{{ .Title }}</span></a></li>
     {{ end }}
   </ol>
 </section>

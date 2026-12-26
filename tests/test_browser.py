@@ -69,7 +69,7 @@ class Browser(unittest.TestCase):
             p.evaluate("document.fonts.ready")
             for width in (320, 390, 768, 1024, 1440):
                 p.set_viewport_size({"width": width, "height": 800})
-                clipped = p.evaluate("""() => [...document.querySelectorAll('h1,h2,.sec-link,.mark,.nav a,.card-title,.avatar,.book-title,.book-card')]
+                clipped = p.evaluate("""() => [...document.querySelectorAll('h1,h2,.sec-link,.mark,.nav a,.card-title,.avatar img,.book-title,.book-card')]
                   .filter(e => e.getBoundingClientRect().right > innerWidth+1 || e.getBoundingClientRect().left < -1 || e.scrollWidth>e.clientWidth+1 && e.clientWidth)
                   .map(e => e.className || e.tagName)""")
                 with self.subTest(route=route, width=width):
@@ -88,3 +88,43 @@ class Browser(unittest.TestCase):
         p.set_viewport_size({"width": 1024, "height": 500})
         p.goto(self.url + "/projects/")
         expect(p.locator(".pin-on")).to_have_count(0)
+
+    def test_storage_blocked(self):
+        p = self.page
+        p.add_init_script("""for (const key of ['localStorage','sessionStorage'])
+          Object.defineProperty(window,key,{get(){throw new DOMException('Storage denied')}});""")
+        p.goto(self.url)
+        p.locator("[data-theme-toggle]").click()
+        expect(p.locator("html")).to_have_attribute("data-theme", "dark")
+
+    def test_no_javascript(self):
+        p = self.browser.new_page(java_script_enabled=False, viewport={"width":320, "height":600})
+        self.addCleanup(p.close)
+        p.goto(self.url + "/writing/")
+        expect(p.locator("#nav")).to_be_visible()
+        expect(p.locator(".book-filter")).to_be_hidden()
+        expect(p.locator(".book-link").last).to_be_visible()
+        self.assertLessEqual(p.locator("#nav").bounding_box()["width"], 320)
+
+    def test_script_failure(self):
+        p = self.page
+        p.route("**/js/site.min.*", lambda r: r.fulfill(status=200, content_type="text/javascript", body="// incomplete"))
+        p.goto(self.url)
+        # SRI should reject a damaged bundle without stranding mobile navigation.
+        self.assertTrue(any("integrity" in msg for msg in self.errors), self.errors)
+        self.errors = [msg for msg in self.errors if "integrity" not in msg]
+        expect(p.locator("#nav")).to_be_visible(timeout=800)
+
+    def test_csp(self):
+        p = self.page
+        p.goto(self.url + "/about/")
+        blocked = p.evaluate("""() => new Promise(resolve => {
+            document.addEventListener('securitypolicyviolation', e=>resolve(e.effectiveDirective), {once:true});
+            const test = document.createElement('script');
+            test.textContent = 'window.inlineRan=true';
+            document.body.append(test);
+            setTimeout(()=>resolve('none'),500);
+        })""")
+        self.assertEqual(blocked, "script-src-elem")
+        self.assertFalse(p.evaluate("Boolean(window.inlineRan)"))
+        self.errors = [msg for msg in self.errors if "Content Security Policy" not in msg]

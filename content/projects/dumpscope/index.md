@@ -4,12 +4,14 @@ seoTitle: "DumpScope: Volatility 3 Memory Forensics Workbench | Om Nagda"
 os: "Linux, Windows, macOS"
 date: 2026-05-07
 weight: 1
-description: "Open-source Windows memory forensics workbench built on Volatility 3, with case management, incident timelines, automatic triage and reports."
+description: "Windows memory forensics workbench built on Volatility 3, with case management, incident timelines, automatic triage and reports."
 lede: "A desktop workbench for Windows memory forensics, built on Volatility 3. It adds a guided interface and a case database, so you can work through a memory image without memorising command-line syntax and come back days later with your results, notes and bookmarks still there."
-repo: "https://github.com/omnagdaa/dumpscope"
+privateSource: true
 stack: ["Python", "PyQt6", "Volatility 3", "SQLite"]
 language: "Python"
 summary: "A desktop workbench for Windows memory forensics, built on Volatility 3, with cases, a merged incident timeline, automatic triage and verifiable reports."
+build:
+  publishResources: false
 screenshots:
   - src: screen-timeline.png
     caption: "Incident timeline: every timestamped artefact on one chart and table"
@@ -51,6 +53,8 @@ Volatility 3 is the standard tool for memory analysis, but it only runs from the
 6. **Review Insights and the Timeline.** Collect fills in any plugins they still need.
 7. **Generate a report** with **Ctrl+R**. Verify the folder with `sha256sum -c SHA256SUMS`.
 
+For more detail, see the [Volatility 3 memory analysis guide]({{< relref "/writing/docs/memory_analysis_guide" >}}).
+
 ## Incident timeline
 
 The Timeline tab merges timestamps from every plugin run on the image into one chronology: process creation and exit, DLL loads, network connections, threads, user sessions, UserAssist and ShimCache execution, MFT file activity and unloaded drivers. Events reported by several plugins are de-duplicated, and command lines from `cmdline` annotate process and network events.
@@ -82,7 +86,9 @@ The suite runs headless on Qt's offscreen platform. A stub Volatility emits the 
 
 ## Install
 
-DumpScope needs Python 3.12 or newer. [uv](https://docs.astral.sh/uv/) is recommended.
+The source repository is private. [Contact me about access](/#contact).
+
+If you already have access, DumpScope needs Python 3.12 or newer. [uv](https://docs.astral.sh/uv/) is recommended.
 
 ```bash
 git clone https://github.com/omnagdaa/dumpscope.git
@@ -91,6 +97,6 @@ uv sync
 uv run python main.py
 ```
 
-Full details, packaging and troubleshooting are in the [README on GitHub](https://github.com/omnagdaa/dumpscope#readme).
+See the repository README for packaging and troubleshooting instructions.
 
 The screenshots show a synthetic test case built from DumpScope's own test fixtures, not real evidence.

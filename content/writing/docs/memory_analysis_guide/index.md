@@ -1,5 +1,6 @@
 ---
 title: "Advanced Memory Analysis Guide"
+seoTitle: "Memory Analysis with Volatility 3 | Om Nagda"
 date: 2026-10-07
 draft: false
 toc: true

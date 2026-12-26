@@ -8,6 +8,7 @@
 #   New group:  make content/writing/<name>/_index.md with title, description and weight.
 #   Publish:    set draft: false in the page. Order inside a group comes from its weight.
 title: "Writing"
-description: "Guides, study notes and CTF writeups on mobile app security, VAPT, memory forensics and DevSecOps by Om Nagda."
+seoTitle: "Security Writing and Memory Forensics Guides | Om Nagda"
+description: "Browse Om Nagda’s technical writing on digital forensics, including Windows memory analysis with Volatility 3."
 lede: "Guides, study notes and CTF writeups on the things I work on."
 ---

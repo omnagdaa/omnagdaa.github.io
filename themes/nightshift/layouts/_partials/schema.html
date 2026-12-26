@@ -1,36 +1,55 @@
 {{ $p := hugo.Data.profile }}
-{{ $person := dict "@type" "Person" "@id" (printf "%s#person" site.Home.Permalink) "name" $p.name "jobTitle" $p.role "url" site.Home.Permalink }}
+{{ $personID := printf "%s#person" site.Home.Permalink }}
+{{ $siteID := printf "%s#website" site.Home.Permalink }}
+{{ $me := dict "@id" $personID }}
+{{ $website := dict "@id" $siteID }}
+{{ $person := dict "@type" "Person" "@id" $personID "name" $p.name "alternateName" $p.handle "jobTitle" $p.role "url" site.Home.Permalink }}
 {{ $knows := slice }}{{ range $p.focus }}{{ $knows = $knows | append .name | append .tools }}{{ end }}
 {{ $person = merge $person (dict "knowsAbout" (uniq $knows) "address" (dict "@type" "PostalAddress" "addressLocality" "Ahmedabad" "addressRegion" "Gujarat" "addressCountry" "IN")) }}
 {{ $same := slice }}{{ range $k, $v := $p.links }}{{ if and $v (ne $k "email") }}{{ $same = $same | append $v }}{{ end }}{{ end }}
 {{ with $same }}{{ $person = merge $person (dict "sameAs" .) }}{{ end }}
 {{ $graph := slice $person }}
 {{ if .IsHome }}
-  {{ $graph = $graph | append (dict "@type" "WebSite" "@id" (printf "%s#website" site.Home.Permalink) "url" site.Home.Permalink "name" site.Title "publisher" (dict "@id" (printf "%s#person" site.Home.Permalink))) }}
-  {{ $graph = $graph | append (dict "@type" "ProfilePage" "url" site.Home.Permalink "mainEntity" (dict "@id" (printf "%s#person" site.Home.Permalink))) }}
+  {{ $graph = $graph | append (dict
+      "@type" "WebSite" "@id" $siteID "url" site.Home.Permalink
+      "name" site.Title "alternateName" $p.handle "publisher" $me
+      "inLanguage" site.Language.Locale "description" $p.seo_description) }}
+  {{ $graph = $graph | append (dict
+      "@type" "ProfilePage" "@id" (printf "%s#profile" .Permalink) "url" .Permalink
+      "name" $p.name "description" $p.seo_description "isPartOf" $website "mainEntity" $me) }}
 {{ else }}
   {{ $items := slice (dict "@type" "ListItem" "position" 1 "name" "Home" "item" site.Home.Permalink) }}
   {{ $pos := 2 }}
   {{ range .Ancestors.Reverse }}{{ if not .IsHome }}{{ $items = $items | append (dict "@type" "ListItem" "position" $pos "name" .Title "item" .Permalink) }}{{ $pos = add $pos 1 }}{{ end }}{{ end }}
   {{ $items = $items | append (dict "@type" "ListItem" "position" $pos "name" .Title "item" .Permalink) }}
   {{ $graph = $graph | append (dict "@type" "BreadcrumbList" "itemListElement" $items) }}
-  {{ $me := dict "@id" (printf "%s#person" site.Home.Permalink) }}
   {{ if and .IsPage (eq .Section "writing") }}
-    {{ $art := dict "@type" "TechArticle" "headline" .Title "description" (.Description | default (.Summary | plainify | truncate 160)) "datePublished" (.Date.Format "2006-01-02T15:04:05Z07:00") "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00") "author" $me "publisher" $me "url" .Permalink "mainEntityOfPage" .Permalink "inLanguage" (site.Language.Locale | default "en-us") "wordCount" .WordCount "articleSection" .Parent.Title }}
+    {{ $art := dict
+        "@type" "TechArticle" "@id" (printf "%s#article" .Permalink)
+        "url" .Permalink "mainEntityOfPage" .Permalink "isPartOf" $website
+        "headline" .Title "description" (.Description | default (.Summary | plainify | truncate 160))
+        "datePublished" (.Date.Format "2006-01-02T15:04:05Z07:00")
+        "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")
+        "author" $me "publisher" $me "inLanguage" site.Language.Locale
+        "wordCount" .WordCount "articleSection" .Parent.Title }}
     {{ with .Params.tags }}{{ $art = merge $art (dict "keywords" (delimit . ", ")) }}{{ end }}
-    {{ with partial "og-image.html" . }}{{ $art = merge $art (dict "image" .Permalink) }}{{ end }}
+    {{/* Only use the article's own image here, never the site-wide social preview. */}}
+    {{ if .Params.screenshots }}{{ with partial "og-image.html" . }}{{ $art = merge $art (dict "image" .Permalink) }}{{ end }}{{ end }}
     {{ $graph = $graph | append $art }}
   {{ end }}
   {{/* List pages describe what they list */}}
   {{ if and (eq .Kind "section") (in (slice "projects" "writing") .Section) }}
     {{ $items := .RegularPagesRecursive }}
     {{ $list := slice }}{{ range $n, $p := $items }}{{ $list = $list | append (dict "@type" "ListItem" "position" (add $n 1) "url" $p.Permalink "name" $p.Title) }}{{ end }}
-    {{ $graph = $graph | append (dict "@type" "CollectionPage" "name" .Title "description" .Description "url" .Permalink "author" $me "mainEntity" (dict "@type" "ItemList" "itemListElement" $list)) }}
+    {{ $graph = $graph | append (dict "@type" "CollectionPage" "name" .Title "description" .Description "url" .Permalink "isPartOf" $website "author" $me "mainEntity" (dict "@type" "ItemList" "itemListElement" $list)) }}
   {{ end }}
   {{ if eq . (site.GetPage "/about") }}
-    {{ $graph = $graph | append (dict "@type" "AboutPage" "name" .Title "url" .Permalink "mainEntity" $me) }}
+    {{ $graph = $graph | append (dict "@type" "AboutPage" "name" .Title "url" .Permalink "description" .Description "isPartOf" $website "mainEntity" $me) }}
   {{ end }}
   {{ if and .IsPage (eq .Section "projects") }}
+    {{ $graph = $graph | append (dict
+        "@type" "WebPage" "name" .Title "description" .Description "url" .Permalink
+        "isPartOf" $website "mainEntity" (dict "@id" (printf "%s#app" .Permalink))) }}
     {{ $shots := slice }}
     {{ range .Params.screenshots }}{{ $cap := .caption }}{{ with $.Resources.Get .src }}{{ $img := .Resize "1440x webp q82" }}{{ $shots = $shots | append (dict "@type" "ImageObject" "url" $img.Permalink "width" $img.Width "height" $img.Height "caption" $cap) }}{{ end }}{{ end }}
     {{ $app := dict "@type" "SoftwareApplication" "@id" (printf "%s#app" .Permalink) "name" .Title "description" .Description "url" .Permalink "applicationCategory" "SecurityApplication" "operatingSystem" (.Params.os | default "Linux") "keywords" (delimit (.Params.stack | default slice) ", ") (cond (.Params.team | default false) "contributor" "author") $me }}

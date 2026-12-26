@@ -1,6 +1,7 @@
 ---
 title: "About"
-description: "About Om Nagda, a security engineer in Ahmedabad working on mobile app security, VAPT, Windows memory forensics and DevSecOps."
+seoTitle: "About Om Nagda | Security Engineer in Ahmedabad"
+description: "Learn how Om Nagda’s background in digital forensics shapes his work in Android and iOS security testing, Windows memory analysis and DevSecOps."
 lede: "Security engineer in Ahmedabad, India."
 toc: false
 background: true   # show education, languages and location from data/profile.yaml

@@ -2,6 +2,7 @@
 # Leave a value empty ("") to hide it.
 
 name: Om Nagda
+handle: omnagdaa
 role: Security Engineer
 location: Ahmedabad, India
 available: true
@@ -17,8 +18,8 @@ about_statement: >-
 
 # Search engines and link previews. Keep it under about 155 characters.
 seo_description: >-
-  Om Nagda is a security engineer in Ahmedabad working on mobile app security,
-  VAPT, Windows memory forensics and DevSecOps. Creator of DumpScope.
+  Explore Om Nagda’s work in mobile app security, VAPT and Windows memory
+  forensics, including DumpScope, UMAT and guides to memory analysis.
 
 links:
   github: https://github.com/omnagdaa

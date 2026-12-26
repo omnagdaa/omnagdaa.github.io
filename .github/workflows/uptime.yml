@@ -1,0 +1,18 @@
+name: Check public website
+on:
+  schedule:
+    - cron: '27 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check HTTPS, canonical host and sitemap
+        run: |
+          for path in / /sitemap.xml /robots.txt; do
+            curl -fsS --max-time 10 --retry 2 --retry-max-time 40 \
+              --write-out '%{json}\n' -o response "https://omnagdaa.xyz$path"
+            grep -Fq 'https://omnagdaa.xyz/' response
+          done

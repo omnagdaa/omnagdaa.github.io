@@ -1,0 +1,90 @@
+import json
+import os
+import unittest
+from contextlib import ExitStack
+
+from playwright.sync_api import sync_playwright, expect
+
+from local_site import site
+
+
+class Browser(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        stack = ExitStack()
+        cls.addClassCleanup(stack.close)
+        cls.url = stack.enter_context(site())
+        pw = stack.enter_context(sync_playwright())
+        cls.browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+        stack.callback(cls.browser.close)
+
+    def setUp(self):
+        self.page = self.browser.new_page(reduced_motion="reduce", viewport={"width": 360, "height": 780})
+        self.addCleanup(self.page.close)
+        self.errors = []
+        self.page.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.page.on("console", lambda msg: self.errors.append(msg.text) if msg.type == "error" else None)
+        self.page.set_default_timeout(3000)
+
+    def tearDown(self):
+        self.assertFalse(self.errors)
+
+    def test_mobile_filter(self):
+        p = self.page
+        p.goto(self.url + "/writing/")
+        p.keyboard.press("/")
+        field = p.locator("[data-book-filter]")
+        expect(field).to_be_focused()
+        field.fill("no matches <b>text</b>")
+        expect(p.locator("[data-book-none]")).to_be_visible()
+        self.assertEqual(p.locator(".book-side b").count(), 0)
+        field.fill("  MEMORY   ")
+        expect(p.locator("[data-book-none]")).to_be_hidden()
+        expect(p.locator(".book-link:visible")).to_have_count(1)
+        p.keyboard.press("Escape")
+        expect(field).to_have_value("")
+        p.keyboard.press("Escape")
+        expect(p.locator("[data-book-menu]")).to_be_focused()
+        expect(field).to_be_hidden()
+
+    def test_menu_theme_and_motion(self):
+        p = self.page
+        p.goto(self.url)
+        expect(p.locator(".loader")).to_be_hidden()
+        p.locator("[data-menu]").click()
+        expect(p.locator("#nav")).to_be_visible()
+        p.keyboard.press("Escape")
+        expect(p.locator("[data-menu]")).to_be_focused()
+        button = p.locator("[data-theme-toggle]")
+        start = button.get_attribute("aria-checked")
+        button.click()
+        p.reload()
+        self.assertNotEqual(start, button.get_attribute("aria-checked"))
+        self.assertEqual(p.evaluate("document.getAnimations().length"), 0)
+
+    def test_layout(self):
+        p = self.page
+        for route in ["/", "/projects/", "/projects/dumpscope/", "/writing/", "/about/"]:
+            p.goto(self.url + route)
+            p.evaluate("document.fonts.ready")
+            for width in (320, 390, 768, 1024, 1440):
+                p.set_viewport_size({"width": width, "height": 800})
+                clipped = p.evaluate("""() => [...document.querySelectorAll('h1,h2,.sec-link,.mark,.nav a,.card-title,.avatar,.book-title,.book-card')]
+                  .filter(e => e.getBoundingClientRect().right > innerWidth+1 || e.getBoundingClientRect().left < -1 || e.scrollWidth>e.clientWidth+1 && e.clientWidth)
+                  .map(e => e.className || e.tagName)""")
+                with self.subTest(route=route, width=width):
+                    self.assertFalse(clipped)
+
+    def test_first_visit(self):
+        p = self.page
+        p.emulate_media(reduced_motion="no-preference")
+        p.add_init_script("""window.stats={cls:0,lcp:0};
+          new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(!e.hadRecentInput) stats.cls+=e.value})).observe({type:'layout-shift', buffered:true});
+          new PerformanceObserver(l=>stats.lcp=l.getEntries().at(-1).startTime).observe({type:'largest-contentful-paint', buffered:true});""")
+        p.goto(self.url)
+        p.wait_for_timeout(1000)
+        self.assertTrue(p.evaluate("getComputedStyle(document.querySelector('.loader')).visibility==='hidden' || !document.querySelector('.loader').offsetHeight"))
+        print(json.dumps(p.evaluate("window.stats")))
+        p.set_viewport_size({"width": 1024, "height": 500})
+        p.goto(self.url + "/projects/")
+        expect(p.locator(".pin-on")).to_have_count(0)

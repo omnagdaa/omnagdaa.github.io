@@ -1,7 +1,9 @@
 {{ $p := hugo.Data.profile }}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{{ $title := cond .IsHome (printf "%s (%s) | Security Engineer" site.Title $p.handle) (printf "%s | %s" .Title site.Title) }}
+<link rel="preload" href="{{ "fonts/big-shoulders-display.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ "fonts/familjen-grotesk.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+{{ $title := cond .IsHome (printf "%s (%s) | Security Engineer & Memory Forensics" site.Title $p.handle) (printf "%s | %s" .Title site.Title) }}
 {{ with .Params.seoTitle }}{{ $title = . }}{{ end }}
 {{ $desc := cond .IsHome $p.seo_description (or .Description .Params.lede .Summary $p.seo_description) | plainify | htmlUnescape | strings.TrimSpace | truncate 160 }}
 {{ $noindex := or (eq .Kind "404") .Draft .Params.noindex (and (eq .Kind "section") (not .RegularPagesRecursive)) }}
@@ -33,6 +35,7 @@
 <meta property="og:type" content="{{ cond $article "article" (cond $profile "profile" "website") }}">
 {{ if $profile }}<meta property="profile:username" content="{{ $p.handle }}">{{ end }}
 {{ $og := partial "og-image.html" . }}{{ with $og }}<meta property="og:image" content="{{ .Permalink }}">
+<meta property="og:image:type" content="{{ .MediaType.Type }}">
 <meta name="twitter:image" content="{{ .Permalink }}">
 <meta property="og:image:width" content="{{ .Width }}"><meta property="og:image:height" content="{{ .Height }}">
 {{ $alt := $p.hero.caption }}{{ with $.Params.screenshots }}{{ $alt = (index . 0).caption }}{{ end }}{{ with $alt }}<meta property="og:image:alt" content="{{ . }}"><meta name="twitter:image:alt" content="{{ . }}">{{ end }}{{ end }}
@@ -60,7 +63,5 @@
 {{ with site.Home.OutputFormats.Get "rss" }}<link rel="alternate" type="application/rss+xml" href="{{ .Permalink }}" title="{{ site.Title }}">{{ end }}
 <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{ "apple-touch-icon.png" | relURL }}">
-<link rel="preload" href="{{ "fonts/big-shoulders-display.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{{ "fonts/familjen-grotesk.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
 {{ $css := slice (resources.Get "css/site.css") (resources.Get "css/syntax.css") | resources.Concat "css/bundle.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">

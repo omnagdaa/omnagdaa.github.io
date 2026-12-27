@@ -4,12 +4,15 @@ seoTitle: "DumpScope: Volatility 3 Memory Forensics Workbench | Om Nagda"
 os: "Linux, Windows, macOS"
 date: 2026-05-07
 weight: 1
-description: "Open-source Windows memory forensics workbench built on Volatility 3, with case management, incident timelines, automatic triage and reports."
+description: "Windows memory forensics workbench built on Volatility 3, with case management, incident timelines, automatic triage and reports."
 lede: "A desktop workbench for Windows memory forensics, built on Volatility 3. It adds a guided interface and a case database, so you can work through a memory image without memorising command-line syntax and come back days later with your results, notes and bookmarks still there."
 repo: "https://github.com/omnagdaa/dumpscope"
+privateSource: true
 stack: ["Python", "PyQt6", "Volatility 3", "SQLite"]
 language: "Python"
 summary: "A desktop workbench for Windows memory forensics, built on Volatility 3, with cases, a merged incident timeline, automatic triage and verifiable reports."
+build:
+  publishResources: false  # Publish only the image variants used by the site.
 screenshots:
   - src: screen-timeline.png
     caption: "Incident timeline: every timestamped artefact on one chart and table"

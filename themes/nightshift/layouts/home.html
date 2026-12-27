@@ -9,8 +9,14 @@
     <div class="hero-row">
       <h1 class="display hero-name" id="name">{{ range split $p.name " " }}<span class="ln"><span>{{ . }}</span></span> {{ end }}</h1>
       {{ with $p.avatar }}{{ with resources.Get .src }}
+      {{/* The image takes 72% of the avatar’s clamp(96px, 17vw, 260px). */}}
+      {{ $sm := .Resize "176x webp q85" }}
+      {{ $md := .Resize "264x webp q85" }}
       {{ $a := .Resize "440x webp q85" }}
-      <div class="avatar"><img src="{{ $a.RelPermalink }}" width="{{ $a.Width }}" height="{{ $a.Height }}" alt="{{ $p.avatar.alt }}" fetchpriority="high"></div>
+      <div class="avatar"><img src="{{ $a.RelPermalink }}"
+        srcset="{{ $sm.RelPermalink }} 176w, {{ $md.RelPermalink }} 264w, {{ $a.RelPermalink }} 440w"
+        sizes="clamp(69.12px, 12.24vw, 187.2px)"
+        width="{{ $a.Width }}" height="{{ $a.Height }}" alt="{{ $p.avatar.alt }}" fetchpriority="high"></div>
       {{ end }}{{ end }}
     </div>
     <div class="hero-meta">

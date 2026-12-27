@@ -3,7 +3,7 @@
 {{ $siteID := printf "%s#website" site.Home.Permalink }}
 {{ $me := dict "@id" $personID }}
 {{ $website := dict "@id" $siteID }}
-{{ $person := dict "@type" "Person" "@id" $personID "name" $p.name "alternateName" $p.handle "jobTitle" $p.role "url" site.Home.Permalink }}
+{{ $person := dict "@type" "Person" "@id" $personID "name" $p.name "alternateName" $p.handle "jobTitle" $p.role "description" $p.statement "url" site.Home.Permalink }}
 {{ $knows := slice }}{{ range $p.focus }}{{ $knows = $knows | append .name | append .tools }}{{ end }}
 {{ $person = merge $person (dict "knowsAbout" (uniq $knows) "address" (dict "@type" "PostalAddress" "addressLocality" "Ahmedabad" "addressRegion" "Gujarat" "addressCountry" "IN")) }}
 {{ $same := slice }}{{ range $k, $v := $p.links }}{{ if and $v (ne $k "email") }}{{ $same = $same | append $v }}{{ end }}{{ end }}
@@ -16,7 +16,7 @@
       "inLanguage" site.Language.Locale "description" $p.seo_description) }}
   {{ $graph = $graph | append (dict
       "@type" "ProfilePage" "@id" (printf "%s#profile" .Permalink) "url" .Permalink
-      "name" $p.name "description" $p.seo_description "isPartOf" $website "mainEntity" $me) }}
+      "name" $p.name "description" $p.seo_description "inLanguage" site.Language.Locale "isPartOf" $website "mainEntity" $me) }}
 {{ else }}
   {{ $items := slice (dict "@type" "ListItem" "position" 1 "name" "Home" "item" site.Home.Permalink) }}
   {{ $pos := 2 }}
@@ -39,23 +39,25 @@
   {{ end }}
   {{/* List pages describe what they list */}}
   {{ if and (eq .Kind "section") (in (slice "projects" "writing") .Section) }}
-    {{ $items := .RegularPagesRecursive }}
+    {{ $items := where .RegularPagesRecursive.ByWeight "Params.noindex" "ne" true }}
     {{ $list := slice }}{{ range $n, $p := $items }}{{ $list = $list | append (dict "@type" "ListItem" "position" (add $n 1) "url" $p.Permalink "name" $p.Title) }}{{ end }}
-    {{ $graph = $graph | append (dict "@type" "CollectionPage" "name" .Title "description" .Description "url" .Permalink "isPartOf" $website "author" $me "mainEntity" (dict "@type" "ItemList" "itemListElement" $list)) }}
+    {{ $graph = $graph | append (dict "@type" "CollectionPage" "name" .Title "description" .Description "url" .Permalink "inLanguage" site.Language.Locale "isPartOf" $website "author" $me "mainEntity" (dict "@type" "ItemList" "numberOfItems" (len $list) "itemListElement" $list)) }}
   {{ end }}
   {{ if eq . (site.GetPage "/about") }}
-    {{ $graph = $graph | append (dict "@type" "AboutPage" "name" .Title "url" .Permalink "description" .Description "isPartOf" $website "mainEntity" $me) }}
+    {{ $graph = $graph | append (dict "@type" "AboutPage" "name" .Title "url" .Permalink "description" .Description "inLanguage" site.Language.Locale "isPartOf" $website "mainEntity" $me) }}
   {{ end }}
   {{ if and .IsPage (eq .Section "projects") }}
-    {{ $graph = $graph | append (dict
-        "@type" "WebPage" "name" .Title "description" .Description "url" .Permalink
-        "isPartOf" $website "mainEntity" (dict "@id" (printf "%s#app" .Permalink))) }}
     {{ $shots := slice }}
     {{ range .Params.screenshots }}{{ $cap := .caption }}{{ with $.Resources.Get .src }}{{ $img := .Resize "1440x webp q82" }}{{ $shots = $shots | append (dict "@type" "ImageObject" "url" $img.Permalink "width" $img.Width "height" $img.Height "caption" $cap) }}{{ end }}{{ end }}
+    {{ $page := dict
+        "@type" "WebPage" "name" .Title "description" .Description "url" .Permalink
+        "inLanguage" site.Language.Locale "isPartOf" $website "mainEntity" (dict "@id" (printf "%s#app" .Permalink)) }}
+    {{ with $shots }}{{ $page = merge $page (dict "primaryImageOfPage" (index . 0)) }}{{ end }}
+    {{ $graph = $graph | append $page }}
     {{ $app := dict "@type" "SoftwareApplication" "@id" (printf "%s#app" .Permalink) "name" .Title "description" .Description "url" .Permalink "applicationCategory" "SecurityApplication" "operatingSystem" (.Params.os | default "Linux") "keywords" (delimit (.Params.stack | default slice) ", ") (cond (.Params.team | default false) "contributor" "author") $me }}
     {{ with $shots }}{{ $app = merge $app (dict "screenshot" .) }}{{ end }}
     {{ $graph = $graph | append $app }}
-    {{ with .Params.repo }}
+    {{ with and (not .Params.privateSource) .Params.repo }}
       {{ $graph = $graph | append (dict "@type" "SoftwareSourceCode" "name" $.Title "codeRepository" . "programmingLanguage" ($.Params.language | default "") "author" $me "targetProduct" (dict "@id" (printf "%s#app" $.Permalink))) }}
     {{ end }}
   {{ end }}

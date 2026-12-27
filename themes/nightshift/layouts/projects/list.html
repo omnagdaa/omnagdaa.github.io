@@ -11,7 +11,7 @@
       <li class="card">
         <div class="card-visual">
           {{ with $e.Params.screenshots }}{{ with $e.Resources.Get (index . 0).src }}
-            {{ partial "shot.html" (dict "img" . "alt" (printf "%s — %s" $e.Title (index $e.Params.screenshots 0).caption) "sizes" "(min-width: 900px) 880px, 94vw" "eager" (eq $i 0)) }}
+            {{ partial "shot.html" (dict "img" . "alt" (printf "%s screenshot" $e.Title) "sizes" "(min-width: 900px) 880px, 94vw" "eager" (eq $i 0)) }}
           {{ end }}{{ else }}
             <span class="display card-big" aria-hidden="true">{{ printf "%02d" (add $i 1) }}</span>
           {{ end }}
@@ -24,7 +24,7 @@
             {{ with $e.Params.stack }}<p class="card-stack">{{ delimit . ", " }}</p>{{ end }}
             <p class="card-links">
               <a href="{{ $e.RelPermalink }}">Read about {{ $e.Title }}</a>
-              {{ with $e.Params.repo }}<a href="{{ . }}">Source code</a>{{ end }}{{ if $e.Params.privateSource }}<a href="{{ "/#contact" | relURL }}">Ask about source access</a>{{ end }}
+              {{ with $e.Params.repo }}<a href="{{ . }}">Source code</a>{{ end }}
             </p>
           </div>
         </div>

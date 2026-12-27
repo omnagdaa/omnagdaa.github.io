@@ -14,7 +14,6 @@
   var ctx = cvs.getContext("2d");
   var shape = document.createElement("canvas"), sg = shape.getContext("2d", { willReadFrequently: true });
 
-  if (!ctx || !sg) return;
   var MONO = 'ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace';
   // Six inks per hand, dim to bright on the page, then the spark. Robot inks lean cool.
   var THEMES = {
@@ -146,47 +145,8 @@
 
   /* ---------- Layout: cell grid, then the static fields the lighting reads ---------- */
   var cols, rows, cw, lh, k, cx, cy, sw, sh, size;
-  var hum, rob, nx, ny, nz, dep, edge, tips;
-  var frame, previous, fade, cellW, cellH;
-  var atlas = document.createElement("canvas");
-  var inks = atlas.getContext("2d");
-  if (!inks) return;
-
-  // Each code packs an ink row and a 7-bit ASCII column. Paint the font only
-  // when the pixel grid or theme changes. Integer device pixels keep cells crisp.
-  function prepareGlyphs() {
-    var palette = root.getAttribute("data-theme") === "light" ? THEMES.light : THEMES.dark;
-    atlas.width = 128 * cellW;
-    atlas.height = 13 * cellH;
-    inks.font = (cellH - Math.max(1, Math.round(cellH / 9))) + "px " + MONO;
-    inks.textBaseline = "middle";
-    inks.textAlign = "center";
-    var glyphs = new Set(HUMAN_RAMP.concat(ROBOT_RAMP, HEX, SPARK, [45, 47, 61, 92, 93, 124]));
-    palette.human.concat(palette.robot, palette.spark).forEach(function (color, row) {
-      inks.fillStyle = color;
-      glyphs.forEach(function (code) {
-        inks.fillText(String.fromCharCode(code), (code + 0.5) * cellW, (row + 0.5) * cellH);
-      });
-    });
-    previous.fill(0);
-    ctx.clearRect(0, 0, cvs.width, cvs.height);
-  }
-
-  function paintChanges() {
-    for (var i = 0; i < size; i++) {
-      var code = frame[i];
-      if (previous[i] === code || !fade[i]) continue;
-      var x = (i % cols) * cellW, y = Math.floor(i / cols) * cellH;
-      if (previous[i]) ctx.clearRect(x, y, cellW, cellH);
-      if (!code) continue;
-      ctx.globalAlpha = fade[i];
-      ctx.drawImage(atlas, (code & 127) * cellW, (code >> 7) * cellH,
-        cellW, cellH, x, y, cellW, cellH);
-    }
-    var swap = previous;
-    previous = frame;
-    frame = swap;
-  }
+  var hum, rob, nx, ny, nz, dep, edge, inkBuf, rowHas, tips;
+  var palette = THEMES.dark;
 
   function layout() {
     var W = cvs.clientWidth, H = cvs.clientHeight;
@@ -194,10 +154,12 @@
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var small = W < 700;
     var fs = small ? 7 : 8;
-    cellW = Math.round(fs * 0.60 * dpr);
-    cellH = Math.round((fs + 1) * dpr);
-    cw = cellW / dpr; lh = cellH / dpr;
+    lh = fs + 1;
     cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = fs + "px " + MONO;
+    ctx.textBaseline = "top";
+    cw = ctx.measureText("0000000000").width / 10;
     cols = Math.ceil(W / cw); rows = Math.ceil(H / lh); size = cols * rows;
     k = small ? W / 400 : Math.min(W / 700, H / 210);    // CSS px per design unit: the hands fill the band
     cx = W * 0.5; cy = H * 0.5;
@@ -254,17 +216,8 @@
       var tang = (Math.atan2(ey * aspect, ex) + Math.PI * 1.5) % Math.PI;
       edge[i] = tang < 0.39 || tang > 2.75 ? 1 : tang < 1.18 ? 2 : tang < 1.96 ? 3 : 4;
     }
-    // Bake the edge fade into the grid once instead of compositing a full-screen
-    // gradient mask over every animation frame.
-    fade = new Float32Array(size);
-    for (i = 0; i < size; i++) {
-      var dx = ((i % cols + 0.5) * cw / W - 0.5) / 0.58;
-      var dy = ((Math.floor(i / cols) + 0.5) * lh / H - 0.5) / 0.62;
-      fade[i] = Math.max(0, Math.min(1, (1 - Math.hypot(dx, dy)) / 0.48));
-    }
-    frame = new Uint16Array(size);
-    previous = new Uint16Array(size);
-    prepareGlyphs();
+    inkBuf = []; rowHas = [];
+    for (var b = 0; b < 13; b++) { inkBuf.push(new Uint8Array(size)); rowHas.push(new Uint8Array(rows)); }
     tips = TIPS.map(function (p) { return [(cx + (p[0] - GAP[0]) * k) / cw, (cy + (p[1] - GAP[1]) * k) / lh]; });
     return true;
   }
@@ -301,35 +254,32 @@
 
   var start = performance.now();
   var pointer = null, aim = null;   // aim follows the pointer; pointer eases towards it
+  var delay = root.classList.contains("intro") ? 2200 : 300;
 
   function render(now) {
     var t = (now - start) / 1000;
+    palette = THEMES[root.getAttribute("data-theme") === "light" ? "light" : "dark"];
     // The light drifts over the hands from upper left towards upper right and back
     var a = still ? -2.2 : -2.2 + 0.75 * Math.sin(t * 0.3);
     var lx = Math.cos(a) * 0.85, ly = Math.sin(a) * 0.85, lz = 0.52;
-    var reveal = still ? 1 : Math.min(1, 0.6 + t);
+    var reveal = still ? 1 : Math.min(1, Math.max(0, (now - start - delay) / 1800));
     var step = Math.floor(t * 9);
     var aspect = lh / cw;
     // Spark: jumps every 4 s; the fingertips glow while it does
     var phase = still ? 0.5 : (t % 4) / 0.8;
     var glow = phase <= 1 ? Math.sin(phase * Math.PI) : 0;
 
-    frame.fill(0);
-    if (aim) {
-      if (!pointer) pointer = aim.slice();
-      pointer[0] += (aim[0] - pointer[0]) * 0.35;
-      pointer[1] += (aim[1] - pointer[1]) * 0.35;
-    }
+    for (var b = 0; b < 13; b++) { inkBuf[b].fill(32); rowHas[b].fill(0); }
+    if (aim) pointer = pointer ? [pointer[0] + (aim[0] - pointer[0]) * 0.35, pointer[1] + (aim[1] - pointer[1]) * 0.35] : aim.slice();
 
     for (var y = 0; y < rows; y++) {
       for (var x = 0; x < cols; x++) {
         var i = y * cols + x;
-        if (!fade[i]) continue;
         var hm = hum[i], rm = rob[i];
         if (hm + rm < 0.35) {
           if (pointer) {
             var ex0 = pointer[0] - x, ey0 = (pointer[1] - y) * aspect, ed = Math.exp(-(ex0 * ex0 + ey0 * ey0) / 120);
-            if (ed > 0.15 && hash(x, y, step >> 1) < ed * 0.35) frame[i] = ed > 0.6 ? (2 << 7) | 58 : (1 << 7) | 46;
+            if (ed > 0.15 && hash(x, y, step >> 1) < ed * 0.35) { inkBuf[ed > 0.6 ? 2 : 1][i] = ed > 0.6 ? 58 : 46; rowHas[ed > 0.6 ? 2 : 1][y] = 1; }
           }
           continue;
         }
@@ -372,7 +322,7 @@
           ink = Math.min(5, Math.round(v * 5));
         }
         if (ch === 32) ch = 46;
-        frame[i] = (ink << 7) | ch;
+        inkBuf[ink][i] = ch; rowHas[ink][y] = 1;
       }
     }
 
@@ -385,68 +335,48 @@
         var sx = Math.round(g0[0] + (g1[0] - g0[0]) * f);
         var sy = Math.round(g0[1] + (g1[1] - g0[1]) * f - Math.sin(f * Math.PI) * 0.8);
         if (sx >= 0 && sx < cols && sy >= 0 && sy < rows && hum[sy * cols + sx] + rob[sy * cols + sx] < 0.35) {
-          frame[sy * cols + sx] = (12 << 7) | SPARK[Math.floor(hash(s, sy, step) * SPARK.length)];
+          inkBuf[12][sy * cols + sx] = SPARK[Math.floor(hash(s, sy, step) * SPARK.length)]; rowHas[12][sy] = 1;
         }
       }
     }
 
-    paintChanges();
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+    for (var bk = 0; bk < 13; bk++) {
+      ctx.fillStyle = bk < 6 ? palette.human[bk] : bk < 12 ? palette.robot[bk - 6] : palette.spark;
+      var buf = inkBuf[bk];
+      for (var r = 0; r < rows; r++) {
+        if (rowHas[bk][r]) ctx.fillText(String.fromCharCode.apply(null, buf.subarray(r * cols, (r + 1) * cols)), 0, r * lh);
+      }
+    }
   }
 
-  /* ---------- Keep scrolling independent of the lighting animation ---------- */
-  var band = cvs.parentElement;
+  /* ---------- Loop: about 20 fps, only while the art is on screen ---------- */
   var visible = true, last = 0, raf = 0;
   function loop(now) {
     raf = 0;
-    if (!visible || document.hidden || still) return;
-    // Follow the pointer at display speed. Idle lighting only needs 24 updates/s.
-    var moving = aim && (!pointer || Math.abs(aim[0] - pointer[0]) + Math.abs(aim[1] - pointer[1]) > 0.05);
-    if (moving || now - start < 450 || now - last >= 40) { last = now; render(now); }
-    kick();
+    if (!visible || document.hidden) return;
+    if (now - last > 48) { last = now; render(now); }
+    raf = requestAnimationFrame(loop);
   }
-  function kick() {
-    if (!raf && !still && visible && !document.hidden) raf = requestAnimationFrame(loop);
-  }
-
-  function scrollArt() {
-    var end = Math.max(1, innerHeight * 0.55);
-    var y = Math.min(end, Math.max(0, scrollY));
-    if (!visible && y === end) return;
-    visible = y < end;
-    if (!visible) aim = pointer = null;
-    band.style.transform = "translate3d(0," + y * 0.2 + "px,0)";
-    band.style.opacity = 1 - y / end;
-    kick();
-  }
+  function kick() { if (!raf && !still) raf = requestAnimationFrame(loop); }
 
   if (!layout()) return;
-  start = performance.now();
-  render(start);
-  new MutationObserver(function () {
-    prepareGlyphs();
-    render(performance.now());
-  }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-
-  var resizeTimer;
-  addEventListener("resize", function () {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () {
-      if (layout()) render(performance.now());
-      if (!still) scrollArt();
-    }, 100);
-  });
-  if (still) return;
-
+  render(performance.now() + delay + 2000);
+  // Still frames follow resizes and theme changes; the animated loop picks both up on its own
+  if (still) {
+    addEventListener("resize", function () { if (layout()) render(performance.now()); });
+    new MutationObserver(function () { render(performance.now()); }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    return;
+  }
+  addEventListener("resize", function () { layout(); });
   var hero = cvs.closest(".hero") || document.body;
   hero.addEventListener("pointermove", function (e) {
-    if (!visible || e.pointerType === "touch") return;
     var r = cvs.getBoundingClientRect();
-    if (e.clientY < r.top || e.clientY > r.bottom) { aim = pointer = null; return; }
     aim = [(e.clientX - r.left) / cw, (e.clientY - r.top) / lh];
   });
   hero.addEventListener("pointerleave", function () { aim = pointer = null; });
   document.addEventListener("visibilitychange", kick);
-  addEventListener("scroll", scrollArt, { passive: true });
-  addEventListener("pageshow", scrollArt);
-  scrollArt();
+  new IntersectionObserver(function (e) { visible = e[0].isIntersecting; kick(); }).observe(cvs);
+  start = performance.now();
+  kick();
 })();

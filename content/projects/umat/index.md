@@ -10,8 +10,6 @@ lede: "Unified Malware Analysis and Triage. An investigator submits a suspicious
 stack: ["Python", "PostgreSQL", "CAPEv2", "MobSF", "Frida"]
 language: "Python"
 summary: "A malware detection and behavioural analysis suite for Windows executables and Android APKs, built as a team of four. One intake, isolated detonation, one hash-chained report."
-build:
-  publishResources: false
 screenshots:
   - src: screen-case.png
     caption: "A finished case: the unified verdict, what the sample accessed and where it connected, with PDF, JSON and CSV export"

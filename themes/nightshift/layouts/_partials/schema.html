@@ -41,7 +41,7 @@
   {{ if and (eq .Kind "section") (in (slice "projects" "writing") .Section) }}
     {{ $items := .RegularPagesRecursive }}
     {{ $list := slice }}{{ range $n, $p := $items }}{{ $list = $list | append (dict "@type" "ListItem" "position" (add $n 1) "url" $p.Permalink "name" $p.Title) }}{{ end }}
-    {{ $graph = $graph | append (dict "@type" "CollectionPage" "name" .Title "description" .Description "url" .Permalink "isPartOf" $website "author" $me "mainEntity" (dict "@type" "ItemList" "numberOfItems" (len $list) "itemListElement" $list)) }}
+    {{ $graph = $graph | append (dict "@type" "CollectionPage" "name" .Title "description" .Description "url" .Permalink "isPartOf" $website "author" $me "mainEntity" (dict "@type" "ItemList" "itemListElement" $list)) }}
   {{ end }}
   {{ if eq . (site.GetPage "/about") }}
     {{ $graph = $graph | append (dict "@type" "AboutPage" "name" .Title "url" .Permalink "description" .Description "isPartOf" $website "mainEntity" $me) }}
